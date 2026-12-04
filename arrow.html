@@ -1,0 +1,3026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ARROWFALL — 15 Realms: Ascension of Light</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;900&display=swap');
+
+  :root {
+    --gold: #ffd36a;
+    --gold-deep: #f59e0b;
+    --ink: #07111a;
+    --glass: rgba(8, 18, 28, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --text-muted: #b3c5d4;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060f17;
+    color: #ffffff;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+  }
+
+  /* HUD Layout */
+  .hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    padding: clamp(10px, 2vw, 22px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 10;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .brand {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(18px, 2.4vw, 28px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-shadow: 0 3px 16px rgba(0, 0, 0, 0.8);
+    line-height: 1;
+  }
+
+  .brand span {
+    color: var(--gold);
+  }
+
+  .realm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--glass);
+    border: 1px solid rgba(255, 211, 106, 0.35);
+    backdrop-filter: blur(12px);
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff3d1;
+    width: fit-content;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .realm-badge .lvl-num {
+    background: linear-gradient(135deg, var(--gold), var(--gold-deep));
+    color: #131c26;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 900;
+    font-size: 11px;
+  }
+
+  .arrow-tier-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    backdrop-filter: blur(12px);
+    padding: 5px 11px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #7dd3fc;
+    width: fit-content;
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+  }
+
+  .arrow-tier-badge.light-tier {
+    background: linear-gradient(135deg, rgba(254, 240, 138, 0.24), rgba(56, 189, 248, 0.28));
+    border-color: #fde047;
+    color: #fef9c3;
+    box-shadow: 0 0 18px rgba(253, 224, 71, 0.35);
+  }
+
+  .stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    pointer-events: auto;
+  }
+
+  .pill {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    padding: 7px 12px;
+    border-radius: 14px;
+    min-width: 72px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .pill small {
+    display: block;
+    color: #9cb2c4;
+    font-size: 9px;
+    letter-spacing: 1.4px;
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+
+  .pill b {
+    font-size: 17px;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .pill.highlight b {
+    color: var(--gold);
+  }
+
+  .icon-btn {
+    pointer-events: auto;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .icon-btn:hover {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    background: rgba(20, 38, 56, 0.9);
+  }
+
+  .bottom-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .mission-box {
+    max-width: 440px;
+    color: #dce7f0;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 12px;
+    line-height: 1.45;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .mission-box b {
+    color: var(--gold);
+  }
+
+  .wind-box {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #dce7f0;
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 140px;
+  }
+
+  .wind-meter {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 99px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .wind-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, #38bdf8, #ffd36a);
+    border-radius: 99px;
+    transition: all 0.25s ease;
+  }
+
+  /* Toast Banner */
+  #toast {
+    position: fixed;
+    top: 19%;
+    left: 50%;
+    transform: translate(-50%, -14px) scale(0.95);
+    opacity: 0;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    background: rgba(7, 19, 30, 0.9);
+    border: 1px solid rgba(255, 211, 106, 0.65);
+    color: var(--gold);
+    padding: 9px 22px;
+    border-radius: 99px;
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 1.2px;
+    pointer-events: none;
+    z-index: 20;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    text-align: center;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  #toast.danger {
+    border-color: #f87171;
+    color: #fca5a5;
+  }
+
+  /* Overlays & Modals */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at center, rgba(10, 24, 38, 0.8), rgba(4, 10, 18, 0.92));
+    backdrop-filter: blur(10px);
+    padding: 16px;
+    z-index: 30;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .panel {
+    width: min(560px, 95vw);
+    text-align: center;
+    padding: clamp(22px, 4vw, 38px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 26px;
+    background: linear-gradient(155deg, rgba(22, 41, 58, 0.95), rgba(8, 19, 30, 0.98));
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+  }
+
+  .kicker {
+    color: var(--gold);
+    font-weight: 900;
+    letter-spacing: 3.5px;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  .panel h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(32px, 6vw, 54px);
+    line-height: 1;
+    margin: 12px 0 12px;
+    letter-spacing: 1px;
+  }
+
+  .panel h1 span {
+    color: var(--gold);
+  }
+
+  .panel p {
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin: 0 auto 22px;
+    max-width: 440px;
+    font-size: 14px;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    border: 0;
+    border-radius: 14px;
+    padding: 13px 26px;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 1.1px;
+    background: linear-gradient(135deg, #ffe699, #f59e0b);
+    color: #151e27;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+    transition: transform 0.16s ease, filter 0.16s ease;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.07);
+  }
+
+  .btn-secondary {
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+    padding: 13px 22px;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: var(--gold);
+  }
+
+  /* Level Grid */
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 9px;
+    margin: 16px 0 20px;
+    text-align: left;
+    max-height: 54vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .lvl-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 10px 11px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .lvl-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold);
+    background: rgba(255, 211, 106, 0.12);
+  }
+
+  .lvl-card.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(255, 211, 106, 0.35);
+  }
+
+  .lvl-card.light-realm {
+    background: linear-gradient(155deg, rgba(56, 189, 248, 0.14), rgba(250, 204, 21, 0.1));
+    border-color: rgba(125, 211, 252, 0.4);
+  }
+
+  .lvl-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.8px;
+  }
+
+  .lvl-card-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+
+  .lvl-stars {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .stars-display {
+    font-size: 32px;
+    letter-spacing: 6px;
+    margin: 6px 0 14px;
+  }
+
+  @media (max-width: 640px) {
+    .pill { min-width: 58px; padding: 6px 8px; }
+    .pill b { font-size: 14px; }
+    .mission-box { max-width: 100%; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="top-bar">
+    <div class="brand-wrap">
+      <div class="brand">ARROW<span>FALL</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <div class="realm-badge">
+          <span class="lvl-num" id="hudLevelNum">LEVEL 1</span>
+          <span id="hudLevelName">🎯 Golden Meadow</span>
+        </div>
+        <div class="arrow-tier-badge" id="hudArrowTier">
+          🏹 Tier I: Oak &amp; Iron
+        </div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="pill"><small>TARGETS</small><b id="hudTargets">3/3</b></div>
+      <div class="pill"><small>ARROWS</small><b id="hudArrows">8</b></div>
+      <div class="pill highlight"><small>SCORE</small><b id="hudScore">0</b></div>
+      <div class="pill"><small>BEST</small><b id="hudBest">0</b></div>
+      <button class="icon-btn" id="levelsBtn" title="Choose Realm">🗺️ 15 REALMS</button>
+      <button class="icon-btn" id="restartLevelBtn" title="Retry Level">↻</button>
+      <button class="icon-btn" id="muteBtn" title="Toggle Sound">🔊</button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="mission-box" id="hudMission">
+      <b>REALM 1 — STRAW BULLSEYES:</b> Drag back from the archer to aim and release to shoot.
+    </div>
+    <div class="wind-box">
+      <div id="windText">↗ WIND 0.0</div>
+      <div class="wind-meter"><div class="wind-fill" id="windFill" style="left:50%;width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast">BULLSEYE!</div>
+
+<!-- Start Screen -->
+<div class="overlay" id="startModal">
+  <div class="panel">
+    <div class="kicker">15 REALMS ARCHERY CAMPAIGN</div>
+    <h1>ARROW<span>FALL</span></h1>
+    <p>Ascend through 15 enchanted realms! Your arrow evolves in power with every realm—transforming into a <b>Speed-of-Light Thunder Arrow</b> in Realms 11–15 that summons sky thunderbolts and chain lightning upon impact!</p>
+    <div class="btn-group">
+      <button class="btn-primary" id="playCampaignBtn">START REALM 1</button>
+      <button class="btn-secondary" id="openLevelsFromStartBtn">SELECT REALM (1–15)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Level Select Modal -->
+<div class="overlay hidden" id="levelModal">
+  <div class="panel" style="width: min(760px, 96vw);">
+    <div class="kicker">CHOOSE YOUR REALM</div>
+    <h1 style="font-size: clamp(24px, 4.2vw, 38px);">15 <span>REALMS</span></h1>
+    <p style="margin-bottom: 8px;">Each realm upgrades your arrow's power. Realms 11–15 unleash the <b>Speed-of-Light Lightning Arrow</b>!</p>
+    <div class="level-grid" id="levelGrid"></div>
+    <div class="btn-group">
+      <button class="btn-secondary" id="closeLevelsBtn">BACK TO GAME</button>
+    </div>
+  </div>
+</div>
+
+<!-- Level Complete / Failed Modal -->
+<div class="overlay hidden" id="endModal">
+  <div class="panel">
+    <div class="kicker" id="endKicker">REALM 1 COMPLETE</div>
+    <h1 id="endTitle">REALM <span>CLEARED!</span></h1>
+    <div class="stars-display" id="endStars">⭐⭐⭐</div>
+    <p id="endSummary">You cleared all targets with arrows to spare!</p>
+    <div class="btn-group">
+      <button class="btn-primary" id="nextLevelBtn">NEXT REALM ➔</button>
+      <button class="btn-secondary" id="retryModalBtn">RETRY REALM</button>
+      <button class="btn-secondary" id="endLevelsBtn">15 REALMS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+
+  // --- PROCEDURAL WEB AUDIO ENGINE ---
+  const AudioFX = (() => {
+    let audioCtx = null;
+    let muted = false;
+
+    function ensureContext() {
+      if (muted) return null;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (err) {
+        return null;
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, type, duration, gainVal = 0.14, slideFreq = null) {
+      const c = ensureContext();
+      if (!c) return;
+      try {
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideFreq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) { /* safe fallback */ }
+    }
+
+    function playNoise(duration, gainVal = 0.15, filterFreq = 1200) {
+      const c = ensureContext();
+      if (!c) return;
+      try {
+        const now = c.currentTime;
+        const bufferSize = Math.max(1, Math.floor(c.sampleRate * duration));
+        const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = c.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = c.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        noise.start(now);
+      } catch (e) { /* safe fallback */ }
+    }
+
+    return {
+      unlock() {
+        ensureContext();
+      },
+      toggleMute() {
+        muted = !muted;
+        $('muteBtn').textContent = muted ? '🔇' : '🔊';
+        if (!muted) ensureContext();
+      },
+      shoot() {
+        playTone(320, 'triangle', 0.18, 0.15, 110);
+        playNoise(0.14, 0.12, 1800);
+      },
+      lightShoot() {
+        playTone(1380, 'sine', 0.22, 0.18, 280);
+        playTone(2240, 'triangle', 0.16, 0.12, 420);
+        playNoise(0.22, 0.24, 3400);
+      },
+      lightningStrike() {
+        playNoise(0.5, 0.34, 520);
+        playNoise(0.24, 0.26, 3600);
+        playTone(165, 'sawtooth', 0.45, 0.22, 36);
+        setTimeout(() => playTone(980, 'square', 0.08, 0.08, 260), 30);
+      },
+      thud() {
+        playTone(140, 'sine', 0.14, 0.2, 55);
+      },
+      bullseye() {
+        playTone(587.33, 'sine', 0.16, 0.16);
+        setTimeout(() => playTone(880, 'sine', 0.28, 0.18), 70);
+      },
+      fruitSplash() {
+        playNoise(0.18, 0.2, 950);
+        playTone(460, 'sine', 0.14, 0.12, 220);
+      },
+      pop() {
+        playTone(520, 'sine', 0.09, 0.22, 960);
+      },
+      shatter() {
+        playNoise(0.26, 0.22, 3400);
+        playTone(1240, 'triangle', 0.14, 0.1, 640);
+      },
+      explosion() {
+        playNoise(0.45, 0.32, 380);
+        playTone(110, 'sawtooth', 0.4, 0.24, 32);
+      },
+      dragonHit() {
+        playTone(190, 'sawtooth', 0.3, 0.2, 70);
+        playTone(760, 'sine', 0.25, 0.15, 1220);
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          setTimeout(() => playTone(n, 'triangle', 0.26, 0.15), idx * 95);
+        });
+      },
+      lose() {
+        [330, 293.66, 246.94].forEach((n, idx) => {
+          setTimeout(() => playTone(n, 'sawtooth', 0.28, 0.12), idx * 140);
+        });
+      }
+    };
+  })();
+
+  // --- 15 REALMS & PROGRESSIVE ARROW TIERS CONFIGURATION ---
+  const LEVELS = [
+    {
+      id: 1,
+      name: 'Golden Meadow',
+      subtitle: 'Straw Bullseyes',
+      theme: 'meadow',
+      arrows: 8,
+      windRange: [-0.4, 0.4],
+      mission: 'Hit all 3 straw archery bullseyes. Aim for the golden center for bonus points!',
+      icon: '🎯',
+      arrowTier: 'Tier I: Oak & Iron',
+      speedMult: 1.0,
+      blastRadius: 0,
+      pierceCount: 1,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.0,
+      arrowColor: '#f3d5a5',
+      tipColor: '#e2e8f0',
+      fletchColor: '#f43f5e'
+    },
+    {
+      id: 2,
+      name: 'Orchard Grove',
+      subtitle: 'Juicy Fruit Splash',
+      theme: 'orchard',
+      arrows: 9,
+      windRange: [-0.7, 0.7],
+      mission: 'Slice all 4 hanging & swinging fruits (Apples, Watermelons & Pineapples)!',
+      icon: '🍉',
+      arrowTier: 'Tier I+: Tempered Broadhead',
+      speedMult: 1.06,
+      blastRadius: 12,
+      pierceCount: 2,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.1,
+      arrowColor: '#fde68a',
+      tipColor: '#cbd5e1',
+      fletchColor: '#fb7185'
+    },
+    {
+      id: 3,
+      name: 'Carnival Midway',
+      subtitle: 'Floating Balloons',
+      theme: 'carnival',
+      arrows: 10,
+      windRange: [-0.9, 0.9],
+      mission: 'Pop all 5 rising carnival balloons before they drift into the clouds!',
+      icon: '🎈',
+      arrowTier: 'Tier II: Gale-Tipped',
+      speedMult: 1.12,
+      blastRadius: 24,
+      pierceCount: 2,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.2,
+      arrowColor: '#a7f3d0',
+      tipColor: '#34d399',
+      fletchColor: '#10b981'
+    },
+    {
+      id: 4,
+      name: 'Clay Range',
+      subtitle: 'Skeet Pigeon Launch',
+      theme: 'meadow',
+      arrows: 10,
+      windRange: [-0.8, 0.8],
+      mission: 'Shoot down 4 airborne clay pigeons launched in high parabolic arcs!',
+      icon: '🥏',
+      arrowTier: 'Tier II+: Wind-Spiral',
+      speedMult: 1.18,
+      blastRadius: 32,
+      pierceCount: 2,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.3,
+      arrowColor: '#6ee7b7',
+      tipColor: '#10b981',
+      fletchColor: '#facc15'
+    },
+    {
+      id: 5,
+      name: 'Tavern Courtyard',
+      subtitle: 'Glass Bottles & Lanterns',
+      theme: 'tavern',
+      arrows: 9,
+      windRange: [-1.0, 1.0],
+      mission: 'Shatter all 4 emerald glass bottles and glowing lanterns perched on posts!',
+      icon: '🍾',
+      arrowTier: 'Tier III: Ember-Forged',
+      speedMult: 1.24,
+      blastRadius: 42,
+      pierceCount: 2,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.4,
+      arrowColor: '#fdba74',
+      tipColor: '#f97316',
+      fletchColor: '#ef4444'
+    },
+    {
+      id: 6,
+      name: 'Windmill Valley',
+      subtitle: 'Spinning Blades',
+      theme: 'windmill',
+      arrows: 10,
+      windRange: [-1.4, 1.4],
+      mission: 'Hit 4 targets mounted on rotating windmill sails in brisk valley winds!',
+      icon: '⚙️',
+      arrowTier: 'Tier III+: Sunfire Arrow',
+      speedMult: 1.30,
+      blastRadius: 50,
+      pierceCount: 2,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.5,
+      arrowColor: '#fde047',
+      tipColor: '#ea580c',
+      fletchColor: '#dc2626'
+    },
+    {
+      id: 7,
+      name: 'Haunted Ruins',
+      subtitle: 'Cursed Pumpkins & Wisps',
+      theme: 'haunted',
+      arrows: 10,
+      windRange: [-1.2, 1.2],
+      mission: 'Banish all 5 glowing jack-o’-lanterns and floating spirit skulls in the mist!',
+      icon: '🎃',
+      arrowTier: 'Tier IV: Frost-Crystal',
+      speedMult: 1.36,
+      blastRadius: 58,
+      pierceCount: 3,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.65,
+      arrowColor: '#bae6fd',
+      tipColor: '#38bdf8',
+      fletchColor: '#0284c7'
+    },
+    {
+      id: 8,
+      name: 'Iron Citadel',
+      subtitle: 'Shields & Hazard Bombs',
+      theme: 'citadel',
+      arrows: 10,
+      windRange: [-1.3, 1.3],
+      mission: 'Strike 4 royal knight shields—avoid the red gunpowder bombs!',
+      icon: '🛡️',
+      arrowTier: 'Tier IV+: Glacial Piercer',
+      speedMult: 1.42,
+      blastRadius: 30,
+      pierceCount: 2,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 1.8,
+      arrowColor: '#e0f2fe',
+      tipColor: '#0ea5e9',
+      fletchColor: '#6366f1'
+    },
+    {
+      id: 9,
+      name: 'Sky Peaks',
+      subtitle: 'Soaring Sky Phoenixes',
+      theme: 'skypeaks',
+      arrows: 11,
+      windRange: [-1.6, 1.6],
+      mission: 'Hit 4 swift winged sky phoenixes gliding across the mountain thermals!',
+      icon: '🦅',
+      arrowTier: 'Tier V: Astral Piercer',
+      speedMult: 1.50,
+      blastRadius: 68,
+      pierceCount: 4,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 2.0,
+      arrowColor: '#ddd6fe',
+      tipColor: '#a855f7',
+      fletchColor: '#ec4899'
+    },
+    {
+      id: 10,
+      name: "Dragon's Lair",
+      subtitle: 'The Crystal Dragon Boss',
+      theme: 'dragon',
+      arrows: 14,
+      windRange: [-1.4, 1.4],
+      mission: 'BOSS BATTLE: Shatter all 5 glowing Crystal Orbs guarding the Ancient Dragon!',
+      icon: '🐉',
+      arrowTier: 'Tier V+: Dragon-Slayer Astral',
+      speedMult: 1.58,
+      blastRadius: 76,
+      pierceCount: 4,
+      isLight: false,
+      chainCount: 0,
+      scoreMult: 2.25,
+      arrowColor: '#f5d0fe',
+      tipColor: '#d946ef',
+      fletchColor: '#facc15'
+    },
+    {
+      id: 11,
+      name: 'Storm Sanctum',
+      subtitle: 'Speed of Light Unlocked!',
+      theme: 'storm',
+      arrows: 9,
+      windRange: [-1.8, 1.8],
+      mission: '⚡ LIGHT ARROW UNLOCKED! Fires at the Speed of Light with zero gravity drop & summons Lightning on impact!',
+      icon: '⚡',
+      arrowTier: '⚡ LIGHT TIER I: Photon Bolt',
+      speedMult: 3.4,
+      blastRadius: 95,
+      pierceCount: 6,
+      isLight: true,
+      chainCount: 1,
+      scoreMult: 2.5,
+      arrowColor: '#ffffff',
+      tipColor: '#38bdf8',
+      fletchColor: '#fde047'
+    },
+    {
+      id: 12,
+      name: 'Solar Forge',
+      subtitle: 'Orbiting Sun-Prisms',
+      theme: 'solar',
+      arrows: 9,
+      windRange: [-1.9, 1.9],
+      mission: '⚡ LIGHT ARROW TIER II: Shatter all 6 orbiting Solar Prisms with blazing light & chain lightning!',
+      icon: '☀️',
+      arrowTier: '⚡ LIGHT TIER II: Solar Lance',
+      speedMult: 3.8,
+      blastRadius: 115,
+      pierceCount: 7,
+      isLight: true,
+      chainCount: 2,
+      scoreMult: 2.8,
+      arrowColor: '#fef9c3',
+      tipColor: '#facc15',
+      fletchColor: '#38bdf8'
+    },
+    {
+      id: 13,
+      name: 'Cyber-Astral Nexus',
+      subtitle: 'Phasing Star-Drones',
+      theme: 'nexus',
+      arrows: 9,
+      windRange: [-2.0, 2.0],
+      mission: '⚡ LIGHT ARROW TIER III: Strike 6 high-speed Cyber-Astral Star-Drones—lightning leaps across nearby nodes!',
+      icon: '💠',
+      arrowTier: '⚡ LIGHT TIER III: Nova Beam',
+      speedMult: 4.2,
+      blastRadius: 135,
+      pierceCount: 8,
+      isLight: true,
+      chainCount: 2,
+      scoreMult: 3.2,
+      arrowColor: '#ffffff',
+      tipColor: '#22d3ee',
+      fletchColor: '#f472b6'
+    },
+    {
+      id: 14,
+      name: 'Celestial Armada',
+      subtitle: 'Sky-Leviathan Cores',
+      theme: 'armada',
+      arrows: 10,
+      windRange: [-2.2, 2.2],
+      mission: '⚡ LIGHT ARROW TIER IV: Destroy 6 Astral Leviathan Energy Cores in formation with massive thunderbolts!',
+      icon: '🛸',
+      arrowTier: '⚡ LIGHT TIER IV: Thunder-God',
+      speedMult: 4.6,
+      blastRadius: 155,
+      pierceCount: 9,
+      isLight: true,
+      chainCount: 3,
+      scoreMult: 3.6,
+      arrowColor: '#ffffff',
+      tipColor: '#818cf8',
+      fletchColor: '#fde047'
+    },
+    {
+      id: 15,
+      name: 'Throne of Eternity',
+      subtitle: 'Cosmic Archon Final Boss',
+      theme: 'eternity',
+      arrows: 12,
+      windRange: [-2.4, 2.4],
+      mission: '⚡ FINAL BOSS: Shatter all 7 Prismatic Star-Seals guarding the Cosmic Archon with Ascendant Lightning!',
+      icon: '👑',
+      arrowTier: '⚡ LIGHT TIER V: Ascendant Star-Splitter',
+      speedMult: 5.2,
+      blastRadius: 185,
+      pierceCount: 12,
+      isLight: true,
+      chainCount: 4,
+      scoreMult: 4.5,
+      arrowColor: '#ffffff',
+      tipColor: '#fde047',
+      fletchColor: '#38bdf8'
+    }
+  ];
+
+  // --- GAME STATE ---
+  let W = 0, H = 0, dpr = 1, ground = 0;
+  let currentLevelIdx = 0;
+  let score = 0;
+  let levelScore = 0;
+  let bestScore = +(localStorage.getItem('arrowfall15_best') || 0);
+  let levelStars = {};
+  try {
+    levelStars = JSON.parse(localStorage.getItem('arrowfall15_stars') || '{}') || {};
+  } catch (e) {
+    levelStars = {};
+  }
+
+  let arrowsLeft = 8;
+  let wind = 0;
+  let state = 'menu'; // 'menu' | 'playing' | 'levelEnd'
+  let drag = false;
+  let aim = { x: 0, y: 0 };
+  let pullDist = 0;
+  let bowPos = { x: 0, y: 0 };
+  let combo = 0;
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let screenFlash = 0;
+
+  let targets = [];
+  let hazards = [];
+  let arrows = [];
+  let particles = [];
+  let floatTexts = [];
+  let windStreaks = [];
+  let lightBeams = [];
+  let lightningBolts = [];
+  let shockwaves = [];
+  let pendingTimers = [];
+  let dragonBoss = null;
+  let windmillHub = null;
+  let elapsed = 0;
+  let toastTimer = null;
+
+  $('hudBest').textContent = bestScore;
+
+  // --- RESIZE ---
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, window.innerWidth);
+    H = Math.max(320, window.innerHeight);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ground = H * 0.85;
+  }
+  window.addEventListener('resize', () => {
+    resize();
+    setupLevel(currentLevelIdx, state === 'menu');
+  });
+
+  // --- HELPERS ---
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  function clearPendingTimers() {
+    while (pendingTimers.length > 0) {
+      clearTimeout(pendingTimers.pop());
+    }
+  }
+
+  function scheduleTimer(fn, delay) {
+    const id = setTimeout(() => {
+      const idx = pendingTimers.indexOf(id);
+      if (idx !== -1) pendingTimers.splice(idx, 1);
+      fn();
+    }, delay);
+    pendingTimers.push(id);
+    return id;
+  }
+
+  function showToast(msg, isDanger = false) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = isDanger ? 'show danger' : 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = ''; }, 1100);
+  }
+
+  function addShake(mag = 8, time = 14) {
+    shakeMag = mag;
+    shakeTime = time;
+  }
+
+  function addScore(pts, x, y, label) {
+    combo++;
+    const lvl = LEVELS[currentLevelIdx];
+    const comboMult = combo > 1 ? Math.min(3, 1 + (combo - 1) * 0.25) : 1;
+    const total = Math.round(pts * comboMult * (lvl.scoreMult || 1));
+    score += total;
+    levelScore += total;
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('arrowfall15_best', String(bestScore)); } catch (e) {}
+    }
+    const text = combo > 1 ? `${label} +${total} (${combo}x)` : `${label} +${total}`;
+    floatTexts.push({ x, y, text, life: 65, color: lvl.isLight ? '#7dd3fc' : '#ffe58f' });
+    updateHUD();
+  }
+
+  // --- PROCEDURAL JAGGED LIGHTNING GENERATOR ---
+  function generateJaggedPoints(x1, y1, x2, y2, displace = 48, detail = 5) {
+    let pts = [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+    let disp = displace;
+    for (let iter = 0; iter < detail; iter++) {
+      const next = [pts[0]];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const mx = (p1.x + p2.x) * 0.5 + (Math.random() - 0.5) * disp;
+        const my = (p1.y + p2.y) * 0.5 + (Math.random() - 0.5) * disp;
+        next.push({ x: mx, y: my }, p2);
+      }
+      pts = next;
+      disp *= 0.52;
+    }
+    return pts;
+  }
+
+  function spawnLightningStrike(tx, ty, isChain = false) {
+    const startX = isChain ? tx : tx + rand(-90, 90);
+    const startY = isChain ? ty : -20;
+    if (!isChain) {
+      lightningBolts.push({
+        points: generateJaggedPoints(startX, startY, tx, ty, 65, 5),
+        life: 24,
+        maxLife: 24,
+        width: 5.5,
+        color: '#38bdf8'
+      });
+      lightningBolts.push({
+        points: generateJaggedPoints(tx + rand(-40, 40), ty - 140, tx + rand(-65, 65), ty + 20, 35, 4),
+        life: 18,
+        maxLife: 18,
+        width: 2.5,
+        color: '#fde047'
+      });
+    }
+    shockwaves.push({
+      x: tx,
+      y: ty,
+      r: 8,
+      maxR: LEVELS[currentLevelIdx].blastRadius || 95,
+      life: 22,
+      maxLife: 22,
+      color: '#7dd3fc'
+    });
+    burst(tx, ty, ['#ffffff', '#38bdf8', '#fde047', '#a5f3fc'], 32, 8.5);
+    screenFlash = Math.max(screenFlash, isChain ? 0.25 : 0.55);
+    addShake(isChain ? 9 : 16, isChain ? 14 : 22);
+    AudioFX.lightningStrike();
+  }
+
+  function burst(x, y, colors, count = 20, speed = 5) {
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, Math.PI * 2);
+      const s = rand(1, speed);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 1,
+        r: rand(2.5, 6),
+        life: rand(26, 54),
+        max: 54,
+        color: colors[i % colors.length],
+        gravity: 0.14
+      });
+    }
+  }
+
+  function updateHUD() {
+    const lvl = LEVELS[currentLevelIdx];
+    $('hudLevelNum').textContent = `LEVEL ${lvl.id}`;
+    $('hudLevelName').textContent = `${lvl.icon} ${lvl.name}`;
+    const tierBadge = $('hudArrowTier');
+    tierBadge.textContent = `🏹 ${lvl.arrowTier}`;
+    tierBadge.className = lvl.isLight ? 'arrow-tier-badge light-tier' : 'arrow-tier-badge';
+
+    const alive = targets.filter(t => !t.hit).length;
+    $('hudTargets').textContent = `${alive}/${targets.length}`;
+    $('hudArrows').textContent = arrowsLeft;
+    $('hudScore').textContent = score;
+    $('hudBest').textContent = bestScore;
+    $('hudMission').innerHTML = `<b>REALM ${lvl.id} — ${lvl.subtitle.toUpperCase()}:</b> ${lvl.mission}`;
+
+    const dir = wind >= 0 ? '↗' : '↙';
+    $('windText').textContent = lvl.isLight ? '⚡ IMMUNE TO WIND' : `${dir} WIND ${Math.abs(wind).toFixed(1)}`;
+    const pct = lvl.isLight ? 0 : Math.min(50, (Math.abs(wind) / 2.4) * 50);
+    const fill = $('windFill');
+    if (wind >= 0) {
+      fill.style.left = '50%';
+      fill.style.width = `${pct}%`;
+    } else {
+      fill.style.left = `${50 - pct}%`;
+      fill.style.width = `${pct}%`;
+    }
+  }
+
+  // --- LEVEL BUILDER ---
+  function setupLevel(idx, isPreview = false) {
+    clearPendingTimers();
+    currentLevelIdx = clamp(idx, 0, LEVELS.length - 1);
+    const lvl = LEVELS[currentLevelIdx];
+    arrowsLeft = lvl.arrows;
+    levelScore = 0;
+    combo = 0;
+    drag = false;
+    arrows = [];
+    particles = [];
+    floatTexts = [];
+    lightBeams = [];
+    lightningBolts = [];
+    shockwaves = [];
+    targets = [];
+    hazards = [];
+    dragonBoss = null;
+    windmillHub = null;
+    wind = +rand(lvl.windRange[0], lvl.windRange[1]).toFixed(1);
+
+    windStreaks = Array.from({ length: 14 }, () => ({
+      x: rand(0, W),
+      y: rand(H * 0.08, Math.max(H * 0.2, ground - 40)),
+      len: rand(35, 90),
+      speed: rand(1.5, 3.5)
+    }));
+
+    const rBase = clamp(W * 0.036, 26, 42);
+
+    if (lvl.id === 1) {
+      const positions = [
+        { x: W * 0.58, y: ground - 85, ampY: 0, spd: 0 },
+        { x: W * 0.74, y: ground - 155, ampY: 28, spd: 1.2 },
+        { x: W * 0.88, y: ground - 110, ampY: 42, spd: 1.6 }
+      ];
+      positions.forEach((p, i) => {
+        targets.push({
+          type: 'bullseye',
+          x: p.x, y: p.y, baseX: p.x, baseY: p.y,
+          r: rBase, ampY: p.ampY, ampX: 0, spd: p.spd, phase: i * 1.4,
+          hit: false
+        });
+      });
+    } else if (lvl.id === 2) {
+      const fruits = [
+        { kind: 'apple', x: W * 0.54, y: H * 0.34, r: rBase * 0.78, swing: 26, spd: 1.5 },
+        { kind: 'watermelon', x: W * 0.67, y: H * 0.45, r: rBase * 1.05, swing: 34, spd: 1.2 },
+        { kind: 'pineapple', x: W * 0.79, y: H * 0.31, r: rBase * 0.9, swing: 30, spd: 1.8 },
+        { kind: 'apple', x: W * 0.89, y: H * 0.48, r: rBase * 0.8, swing: 38, spd: 2.0 }
+      ];
+      fruits.forEach((f, i) => {
+        targets.push({
+          type: 'fruit',
+          fruitKind: f.kind,
+          x: f.x, y: f.y, baseX: f.x, baseY: f.y,
+          anchorY: H * 0.08,
+          r: f.r, ampX: f.swing, ampY: 12, spd: f.spd, phase: i * 1.7,
+          hit: false
+        });
+      });
+    } else if (lvl.id === 3) {
+      const palette = ['#fb7185', '#38bdf8', '#facc15', '#a78bfa', '#34d399'];
+      for (let i = 0; i < 5; i++) {
+        targets.push({
+          type: 'balloon',
+          color: palette[i],
+          x: W * (0.52 + i * 0.095),
+          y: ground - 60 - i * 55,
+          baseX: W * (0.52 + i * 0.095),
+          r: rBase * 0.88,
+          vy: -rand(0.65, 1.25),
+          wobbleSpd: rand(1.5, 2.5),
+          phase: i * 1.3,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 4) {
+      for (let i = 0; i < 4; i++) {
+        targets.push({
+          type: 'clay',
+          x: W + 60 + i * 140,
+          y: ground - 90,
+          r: rBase * 0.75,
+          timer: i * 110,
+          vx: -rand(3.4, 4.6),
+          vy: -rand(7.5, 9.5),
+          hit: false
+        });
+      }
+    } else if (lvl.id === 5) {
+      const items = [
+        { sub: 'bottle', x: W * 0.56, y: ground - 110, spd: 0 },
+        { sub: 'lantern', x: W * 0.68, y: H * 0.34, spd: 1.7 },
+        { sub: 'bottle', x: W * 0.79, y: ground - 155, spd: 1.1 },
+        { sub: 'lantern', x: W * 0.89, y: H * 0.40, spd: 2.1 }
+      ];
+      items.forEach((it, i) => {
+        targets.push({
+          type: 'glass',
+          subType: it.sub,
+          x: it.x, y: it.y, baseX: it.x, baseY: it.y,
+          r: rBase * 0.78,
+          ampX: it.sub === 'lantern' ? 28 : 0,
+          ampY: it.sub === 'bottle' ? 18 : 10,
+          spd: it.spd,
+          phase: i * 1.5,
+          hit: false
+        });
+      });
+    } else if (lvl.id === 6) {
+      windmillHub = { x: W * 0.74, y: H * 0.44, radius: Math.min(W, H) * 0.21, angle: 0, speed: 0.013 };
+      for (let i = 0; i < 4; i++) {
+        targets.push({
+          type: 'windmillTarget',
+          armIndex: i,
+          x: windmillHub.x,
+          y: windmillHub.y,
+          r: rBase * 0.84,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 7) {
+      for (let i = 0; i < 5; i++) {
+        const isSkull = i % 2 === 1;
+        targets.push({
+          type: 'haunted',
+          subType: isSkull ? 'skull' : 'pumpkin',
+          x: W * (0.52 + i * 0.095),
+          y: H * (0.32 + (i % 2) * 0.2),
+          baseX: W * (0.52 + i * 0.095),
+          baseY: H * (0.32 + (i % 2) * 0.2),
+          r: rBase * 0.88,
+          ampX: 22,
+          ampY: 36,
+          spd: rand(1.4, 2.2),
+          phase: i * 1.2,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 8) {
+      for (let i = 0; i < 4; i++) {
+        targets.push({
+          type: 'shield',
+          x: W * (0.56 + i * 0.105),
+          y: H * (0.34 + (i % 2) * 0.22),
+          baseX: W * (0.56 + i * 0.105),
+          baseY: H * (0.34 + (i % 2) * 0.22),
+          r: rBase * 0.9,
+          ampX: 16,
+          ampY: 42,
+          spd: 1.5 + i * 0.25,
+          phase: i * 1.6,
+          hit: false
+        });
+      }
+      for (let j = 0; j < 3; j++) {
+        hazards.push({
+          x: W * (0.61 + j * 0.105),
+          y: H * 0.45,
+          baseY: H * 0.45,
+          r: rBase * 0.72,
+          ampY: 65,
+          spd: 2.1 + j * 0.3,
+          phase: j * 2.1
+        });
+      }
+    } else if (lvl.id === 9) {
+      for (let i = 0; i < 4; i++) {
+        targets.push({
+          type: 'phoenix',
+          x: W * (0.55 + i * 0.1),
+          y: H * (0.24 + i * 0.11),
+          baseX: W * 0.72,
+          baseY: H * (0.24 + i * 0.11),
+          r: rBase * 0.85,
+          ampX: W * 0.18,
+          ampY: 26,
+          spd: 1.4 + i * 0.22,
+          phase: i * 1.55,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 10) {
+      dragonBoss = {
+        variant: 'dragon',
+        x: W * 0.76,
+        y: H * 0.44,
+        baseY: H * 0.44,
+        orbitR: Math.min(W, H) * 0.17,
+        angle: 0
+      };
+      for (let i = 0; i < 5; i++) {
+        targets.push({
+          type: 'dragonCrystal',
+          slot: i,
+          totalSlots: 5,
+          x: dragonBoss.x,
+          y: dragonBoss.y,
+          r: rBase * 0.76,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 11) {
+      for (let i = 0; i < 6; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        targets.push({
+          type: 'stormTotem',
+          x: W * (0.58 + col * 0.2),
+          y: H * (0.24 + row * 0.21),
+          baseX: W * (0.58 + col * 0.2),
+          baseY: H * (0.24 + row * 0.21),
+          r: rBase * 0.85,
+          ampX: 28,
+          ampY: 22,
+          spd: 1.7 + row * 0.3,
+          phase: i * 1.1,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 12) {
+      windmillHub = { x: W * 0.74, y: H * 0.43, radius: Math.min(W, H) * 0.22, angle: 0, speed: 0.022, isSolar: true };
+      for (let i = 0; i < 6; i++) {
+        targets.push({
+          type: 'solarPrism',
+          armIndex: i,
+          totalArms: 6,
+          x: windmillHub.x,
+          y: windmillHub.y,
+          r: rBase * 0.8,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 13) {
+      for (let i = 0; i < 6; i++) {
+        targets.push({
+          type: 'cyberDrone',
+          x: W * (0.52 + (i % 3) * 0.14),
+          y: H * (0.26 + Math.floor(i / 3) * 0.28),
+          baseX: W * (0.52 + (i % 3) * 0.14),
+          baseY: H * (0.26 + Math.floor(i / 3) * 0.28),
+          r: rBase * 0.82,
+          ampX: 48,
+          ampY: 42,
+          spd: 2.3 + (i % 3) * 0.35,
+          phase: i * 1.4,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 14) {
+      for (let i = 0; i < 6; i++) {
+        targets.push({
+          type: 'leviathanCore',
+          index: i,
+          x: W * (0.50 + i * 0.075),
+          y: H * 0.42,
+          baseX: W * (0.50 + i * 0.075),
+          baseY: H * 0.42,
+          r: rBase * 0.84,
+          ampX: 20,
+          ampY: 68,
+          spd: 2.1,
+          phase: i * 0.85,
+          hit: false
+        });
+      }
+    } else if (lvl.id === 15) {
+      dragonBoss = {
+        variant: 'archon',
+        x: W * 0.75,
+        y: H * 0.43,
+        baseY: H * 0.43,
+        orbitR: Math.min(W, H) * 0.21,
+        angle: 0
+      };
+      for (let i = 0; i < 7; i++) {
+        targets.push({
+          type: 'dragonCrystal',
+          isArchonSeal: true,
+          slot: i,
+          totalSlots: 7,
+          x: dragonBoss.x,
+          y: dragonBoss.y,
+          r: rBase * 0.76,
+          hit: false
+        });
+      }
+    }
+
+    if (!isPreview) {
+      state = 'playing';
+      showToast(`🏹 ${lvl.arrowTier.toUpperCase()} EQUIPPED!`);
+    }
+    updateHUD();
+  }
+
+  // --- BACKGROUND REALM RENDERER ---
+  function drawBackground(t) {
+    const theme = LEVELS[currentLevelIdx].theme;
+
+    const palettes = {
+      meadow: ['#0f2d44', '#3b7a94', '#e3b06b', '#26533e', '#102b24'],
+      orchard: ['#143642', '#4c8b78', '#f2c572', '#2d5a36', '#15321e'],
+      carnival: ['#1e1b4b', '#6d28d9', '#f472b6', '#312e81', '#1e1b4b'],
+      tavern: ['#271710', '#6b3620', '#d97736', '#3b2316', '#1d100a'],
+      windmill: ['#12344d', '#5494a8', '#f5d08a', '#356642', '#1a3826'],
+      haunted: ['#090d16', '#1e293b', '#4c1d95', '#131c24', '#070b10'],
+      citadel: ['#1c1917', '#57534e', '#b45309', '#292524', '#141211'],
+      skypeaks: ['#0c4a6e', '#38bdf8', '#e0f2fe', '#334155', '#0f172a'],
+      dragon: ['#18060c', '#58111a', '#dc2626', '#260a0e', '#0d0305'],
+      storm: ['#060b19', '#1e293b', '#0284c7', '#0f172a', '#020617'],
+      solar: ['#291105', '#9a3412', '#facc15', '#451a03', '#1c0a00'],
+      nexus: ['#050816', '#1e1b4b', '#06b6d4', '#0f172a', '#020617'],
+      armada: ['#08142b', '#1d4ed8', '#93c5fd', '#1e293b', '#090d16'],
+      eternity: ['#090418', '#3b0764', '#f59e0b', '#1e1b4b', '#05020d']
+    };
+
+    const pal = palettes[theme] || palettes.meadow;
+    const sky = ctx.createLinearGradient(0, 0, 0, Math.max(10, ground));
+    sky.addColorStop(0, pal[0]);
+    sky.addColorStop(0.58, pal[1]);
+    sky.addColorStop(1, pal[2]);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun / Moon Glow
+    const sunX = W * 0.74;
+    const sunY = H * 0.22;
+    const glow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.max(40, H * 0.52));
+    glow.addColorStop(0, theme === 'dragon' ? 'rgba(255,100,40,0.45)' : 'rgba(255,235,175,0.42)');
+    glow.addColorStop(1, 'rgba(255,235,175,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Celestial disc
+    ctx.fillStyle = theme === 'haunted' ? '#e2e8f0' : theme === 'dragon' ? '#fb923c' : '#fff3c4';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, theme === 'haunted' ? 28 : 36, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Parallax Distant Mountains / Peaks
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.beginPath();
+      ctx.moveTo(0, ground);
+      for (let x = 0; x <= W + 40; x += 40) {
+        const amp = theme === 'skypeaks' || theme === 'dragon' ? 72 : 36;
+        const y = ground - (85 + layer * 48 + Math.sin(x * 0.008 + layer * 2.1) * amp + Math.cos(x * 0.019) * 18);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, ground);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(10, 22, 32, ${0.22 + layer * 0.14})`;
+      ctx.fill();
+    }
+
+    // Realm-Specific Background Scenery
+    if (theme === 'orchard') {
+      ctx.strokeStyle = '#3e2415';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.48, H * 0.06);
+      ctx.quadraticCurveTo(W * 0.72, H * 0.11, W * 0.96, H * 0.05);
+      ctx.stroke();
+      ctx.fillStyle = '#1e4620';
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath();
+        ctx.arc(W * (0.5 + i * 0.065), H * 0.06 + (i % 2) * 14, 38, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'carnival') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.45, H * 0.07);
+      ctx.quadraticCurveTo(W * 0.72, H * 0.16, W, H * 0.07);
+      ctx.stroke();
+      const flagCols = ['#f43f5e', '#facc15', '#38bdf8', '#34d399'];
+      for (let i = 0; i < 14; i++) {
+        const fx = W * 0.47 + i * (W * 0.038);
+        const fy = H * 0.07 + Math.sin((i / 14) * Math.PI) * (H * 0.045);
+        ctx.fillStyle = flagCols[i % flagCols.length];
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx + 14, fy);
+        ctx.lineTo(fx + 7, fy + 16);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (theme === 'windmill' && windmillHub) {
+      ctx.fillStyle = '#5c4033';
+      ctx.beginPath();
+      ctx.moveTo(windmillHub.x - 42, ground);
+      ctx.lineTo(windmillHub.x - 22, windmillHub.y - 10);
+      ctx.lineTo(windmillHub.x + 22, windmillHub.y - 10);
+      ctx.lineTo(windmillHub.x + 42, ground);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      ctx.arc(windmillHub.x, windmillHub.y - 10, 24, Math.PI, 0);
+      ctx.fill();
+    } else if (theme === 'solar' && windmillHub) {
+      const sunCore = ctx.createRadialGradient(windmillHub.x, windmillHub.y, 6, windmillHub.x, windmillHub.y, 75);
+      sunCore.addColorStop(0, '#ffffff');
+      sunCore.addColorStop(0.4, '#facc15');
+      sunCore.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = sunCore;
+      ctx.beginPath();
+      ctx.arc(windmillHub.x, windmillHub.y, 75, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === 'storm' || theme === 'eternity' || theme === 'nexus') {
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let i = 0; i < 24; i++) {
+        const sx = (i * 197) % W;
+        const sy = (i * 89) % Math.max(40, ground * 0.75);
+        ctx.beginPath();
+        ctx.arc(sx, sy, (i % 2) + 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Animated Wind Streaks
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    windStreaks.forEach(s => {
+      s.x += wind * 2.4 + (wind >= 0 ? 0.6 : -0.6);
+      if (s.x > W + 100) s.x = -100;
+      if (s.x < -100) s.x = W + 100;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + s.len * (wind >= 0 ? 1 : -1), s.y + Math.sin(t * 0.003 + s.x) * 3);
+      ctx.stroke();
+    });
+
+    // Ground Terrain
+    const grd = ctx.createLinearGradient(0, ground, 0, H);
+    grd.addColorStop(0, pal[3]);
+    grd.addColorStop(1, pal[4]);
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, ground, W, H - ground);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, ground);
+    ctx.lineTo(W, ground);
+    ctx.stroke();
+  }
+
+  // --- ARCHER & BENDING BOW ---
+  function drawArcher() {
+    const x = W * 0.17;
+    const y = ground - 10;
+    const lvl = LEVELS[currentLevelIdx];
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 42, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flowing Cape
+    const capeWave = Math.sin(elapsed * 0.005) * 6 + wind * 8;
+    ctx.fillStyle = lvl.isLight ? '#1d4ed8' : '#991b1b';
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y - 92);
+    ctx.quadraticCurveTo(x - 36, y - 55, x - 30 + capeWave, y - 16);
+    ctx.lineTo(x - 8, y - 22);
+    ctx.closePath();
+    ctx.fill();
+
+    // Boots & Legs
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y - 44);
+    ctx.lineTo(x - 18, y - 4);
+    ctx.moveTo(x + 6, y - 44);
+    ctx.lineTo(x + 18, y - 4);
+    ctx.stroke();
+
+    // Tunic Torso
+    ctx.fillStyle = lvl.isLight ? '#0369a1' : '#0f766e';
+    ctx.beginPath();
+    ctx.roundRect(x - 17, y - 94, 34, 54, 10);
+    ctx.fill();
+
+    // Belt
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(x - 17, y - 58, 34, 8);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(x - 4, y - 59, 8, 10);
+
+    // Head & Ranger Hood
+    ctx.fillStyle = '#eab686';
+    ctx.beginPath();
+    ctx.arc(x, y - 108, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = lvl.isLight ? '#075985' : '#115e59';
+    ctx.beginPath();
+    ctx.arc(x - 1, y - 111, 16, Math.PI * 0.88, Math.PI * 2.12);
+    ctx.fill();
+
+    // Aim angle
+    let aimAngle = -0.18;
+    let pullRatio = 0;
+    if (drag) {
+      const dx = bowPos.x - aim.x;
+      const dy = bowPos.y - aim.y;
+      aimAngle = Math.atan2(dy, dx);
+      pullRatio = clamp(pullDist / 135, 0, 1);
+    }
+
+    // Bow Arm
+    const shoulderX = x + 6;
+    const shoulderY = y - 82;
+    const handX = shoulderX + Math.cos(aimAngle) * 32;
+    const handY = shoulderY + Math.sin(aimAngle) * 32;
+
+    ctx.strokeStyle = '#eab686';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX, shoulderY);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    // Dynamic Bending Bow
+    ctx.save();
+    ctx.translate(handX, handY);
+    ctx.rotate(aimAngle);
+
+    const flex = pullRatio * 14;
+    const tipX = -10 - flex;
+    const tipY = 38 - pullRatio * 4;
+
+    if (lvl.isLight) {
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 16;
+    }
+    ctx.strokeStyle = lvl.isLight ? '#fde047' : '#d97706';
+    ctx.lineWidth = lvl.isLight ? 5 : 4.5;
+    ctx.beginPath();
+    ctx.moveTo(tipX, -tipY);
+    ctx.quadraticCurveTo(14, 0, tipX, tipY);
+    ctx.stroke();
+
+    // Bowstring
+    const notchX = tipX - pullRatio * 28;
+    ctx.strokeStyle = lvl.isLight ? '#7dd3fc' : '#fef3c7';
+    ctx.lineWidth = lvl.isLight ? 2.2 : 1.6;
+    ctx.beginPath();
+    ctx.moveTo(tipX, -tipY);
+    ctx.lineTo(notchX, 0);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Nocked Arrow when aiming
+    if (drag && arrowsLeft > 0) {
+      drawArrowLocal(notchX + 26, 0, 56);
+    }
+    ctx.restore();
+
+    bowPos = { x: handX, y: handY };
+  }
+
+  function drawArrowLocal(x, y, len = 54) {
+    const lvl = LEVELS[currentLevelIdx];
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (lvl.isLight) {
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 18;
+    } else if (lvl.id >= 5) {
+      ctx.shadowColor = lvl.tipColor;
+      ctx.shadowBlur = 10;
+    }
+
+    ctx.strokeStyle = lvl.arrowColor || '#f3d5a5';
+    ctx.lineWidth = lvl.isLight ? 4 : 3;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.5, 0);
+    ctx.lineTo(len * 0.5, 0);
+    ctx.stroke();
+
+    ctx.fillStyle = lvl.tipColor || '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(len * 0.5 + (lvl.isLight ? 8 : 4), 0);
+    ctx.lineTo(len * 0.5 - 10, lvl.isLight ? -6.5 : -5);
+    ctx.lineTo(len * 0.5 - 10, lvl.isLight ? 6.5 : 5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = lvl.fletchColor || '#f43f5e';
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.5 + 8, 0);
+    ctx.lineTo(-len * 0.5 - 5, -6.5);
+    ctx.lineTo(-len * 0.5 - 9, 0);
+    ctx.lineTo(-len * 0.5 - 5, 6.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawArrowWorld(x, y, angle, len = 52) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    drawArrowLocal(0, 0, len);
+    ctx.restore();
+  }
+
+  // --- TRAJECTORY GUIDE & POWER METER ---
+  function drawAimAssist() {
+    if (!drag || arrowsLeft <= 0) return;
+    const lvl = LEVELS[currentLevelIdx];
+    const dx = bowPos.x - aim.x;
+    const dy = bowPos.y - aim.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 10) return;
+
+    const angle = Math.atan2(dy, dx);
+    const p = clamp(d / 135, 0, 1);
+
+    if (lvl.isLight) {
+      const endX = bowPos.x + Math.cos(angle) * W * 1.2;
+      const endY = bowPos.y + Math.sin(angle) * W * 1.2;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.58)';
+      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(bowPos.x, bowPos.y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      const speed = (10 + p * 18) * (lvl.speedMult || 1);
+      let vx = Math.cos(angle) * speed;
+      let vy = Math.sin(angle) * speed;
+      let px = bowPos.x;
+      let py = bowPos.y;
+
+      for (let step = 0; step < 26; step++) {
+        vx += wind * 0.013;
+        vy += 0.21;
+        px += vx;
+        py += vy;
+        if (py > ground) break;
+        ctx.fillStyle = `rgba(255, 224, 130, ${0.85 - step * 0.03})`;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1.5, 4 - step * 0.09), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const barW = 110;
+    const barH = 8;
+    const bx = bowPos.x - barW * 0.5;
+    const by = ground + 18;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, barW, barH, 99);
+    ctx.fill();
+
+    const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
+    grad.addColorStop(0, lvl.isLight ? '#38bdf8' : '#34d399');
+    grad.addColorStop(0.6, '#fbbf24');
+    grad.addColorStop(1, '#f43f5e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, barW * p, barH, 99);
+    ctx.fill();
+  }
+
+  // --- TARGET & ENTITY RENDERERS ---
+  function drawBullseyeTarget(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    const rings = ['#f8fafc', '#1e293b', '#38bdf8', '#ef4444', '#facc15'];
+    for (let i = 0; i < rings.length; i++) {
+      ctx.fillStyle = rings[i];
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (1 - i * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawFruit(x, y, r, kind) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (kind === 'watermelon') {
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#18181b';
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (kind === 'pineapple') {
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, r * 0.78, r * 0.96, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.45);
+      ctx.lineTo(r * 0.45, -r * 0.7);
+      ctx.lineTo(-r * 0.45, -r * 0.7);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(0, 2, r * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.28, -r * 0.88, r * 0.34, r * 0.16, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawBalloon(x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, r * 1.15);
+    ctx.quadraticCurveTo(6, r * 1.55, -2, r * 1.95);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.88, r * 1.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.28, -r * 0.35, r * 0.18, r * 0.34, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawClayPigeon(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.2);
+    ctx.fillStyle = '#f97316';
+    ctx.strokeStyle = '#ffedd5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.15, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGlassBottle(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(52, 211, 153, 0.82)';
+    ctx.strokeStyle = '#ecfdf5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.45, -r * 0.35, r * 0.9, r * 1.25, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(-r * 0.2, -r * 0.95, r * 0.4, r * 0.62);
+    ctx.restore();
+  }
+
+  function drawLantern(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.45);
+    glow.addColorStop(0, 'rgba(253, 224, 71, 0.85)');
+    glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.62, -r * 0.75, r * 1.24, r * 1.5, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPumpkin(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.05, r * 0.88, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.35, -r * 0.25);
+    ctx.lineTo(-r * 0.15, -r * 0.05);
+    ctx.lineTo(-r * 0.45, -r * 0.05);
+    ctx.closePath();
+    ctx.moveTo(r * 0.35, -r * 0.25);
+    ctx.lineTo(r * 0.45, -r * 0.05);
+    ctx.lineTo(r * 0.15, -r * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSpiritSkull(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.1, r * 0.82, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-r * 0.42, r * 0.35, r * 0.84, r * 0.45);
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-r * 0.28, -r * 0.1, r * 0.18, 0, Math.PI * 2);
+    ctx.arc(r * 0.28, -r * 0.1, r * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawKnightShield(x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.82, -r * 0.85);
+    ctx.lineTo(r * 0.82, -r * 0.85);
+    ctx.lineTo(r * 0.72, r * 0.2);
+    ctx.lineTo(0, r * 1.05);
+    ctx.lineTo(-r * 0.72, r * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.08, r * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHazardBomb(x, y, r, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#18181b';
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fuse spark
+    const pulse = 3 + Math.sin(t * 0.025) * 2;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(r * 0.45, -r * 0.85, pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f87171';
+    ctx.font = '900 13px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('💣', 0, 1);
+    ctx.restore();
+  }
+
+  function drawPhoenix(x, y, r, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    const flap = Math.sin(t * 0.014) * r * 0.55;
+    ctx.fillStyle = '#f97316';
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-r * 1.1, 0);
+    ctx.quadraticCurveTo(0, -r * 0.95 - flap, r * 1.1, -r * 0.25);
+    ctx.quadraticCurveTo(0, r * 0.55, -r * 1.1, 0);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDragonEntity(x, y, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    const flap = Math.sin(t * 0.008) * 18;
+    ctx.fillStyle = '#7f1d1d';
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(75, -80 + flap);
+    ctx.lineTo(96, -12 + flap);
+    ctx.lineTo(20, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(-12, -8, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCrystalOrb(x, y, r, t, hue = '#38bdf8') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t * 0.004);
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.45);
+    glow.addColorStop(0, hue === '#fde047' ? 'rgba(253, 224, 71, 0.85)' : 'rgba(56, 189, 248, 0.8)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = hue;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(r * 0.72, 0);
+    ctx.lineTo(0, r);
+    ctx.lineTo(-r * 0.72, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStormTotem(x, y, r, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    const pulse = Math.sin(t * 0.01) * 4;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = '900 20px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⚡', 0, 1);
+    ctx.restore();
+  }
+
+  function drawSolarPrism(x, y, r, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-t * 0.005);
+    ctx.fillStyle = '#f97316';
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCyberDrone(x, y, r, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.rotate(t * 0.008);
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(-r * 0.45, -r * 0.45, r * 0.9, r * 0.9);
+    ctx.restore();
+  }
+
+  function drawLeviathanCore(x, y, r, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, r * 1.3);
+    glow.addColorStop(0, 'rgba(129, 140, 248, 0.9)');
+    glow.addColorStop(1, 'rgba(129, 140, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#312e81';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCosmicArchonEntity(x, y, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    const halo = ctx.createRadialGradient(0, 0, 10, 0, 0, 110);
+    halo.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+    halo.addColorStop(0.5, 'rgba(168, 85, 247, 0.3)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 110, 0, Math.PI * 2);
+    ctx.fill();
+
+    const flap = Math.sin(t * 0.007) * 20;
+    ctx.fillStyle = '#4c1d95';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(80, -90 + flap);
+    ctx.lineTo(105, -15 + flap);
+    ctx.lineTo(25, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(-10, -6, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // --- UPDATE & DRAW TARGETS & HAZARDS ---
+  function updateAndDrawTargets(t) {
+    if (windmillHub) {
+      windmillHub.angle += windmillHub.speed;
+      ctx.save();
+      ctx.translate(windmillHub.x, windmillHub.y);
+      ctx.rotate(windmillHub.angle);
+      ctx.strokeStyle = windmillHub.isSolar ? 'rgba(253, 224, 71, 0.45)' : '#d6d3d1';
+      ctx.lineWidth = windmillHub.isSolar ? 3 : 6;
+      const arms = windmillHub.isSolar ? 6 : 4;
+      for (let i = 0; i < arms; i++) {
+        const a = (i * Math.PI * 2) / arms;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * windmillHub.radius, Math.sin(a) * windmillHub.radius);
+        ctx.stroke();
+      }
+      if (!windmillHub.isSolar) {
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (dragonBoss) {
+      dragonBoss.angle += dragonBoss.variant === 'archon' ? 0.022 : 0.016;
+      dragonBoss.y = dragonBoss.baseY + Math.sin(t * 0.0022) * 34;
+      if (dragonBoss.variant === 'archon') {
+        drawCosmicArchonEntity(dragonBoss.x, dragonBoss.y, t);
+      } else {
+        drawDragonEntity(dragonBoss.x, dragonBoss.y, t);
+      }
+    }
+
+    // Update & Draw Hazard Bombs (Level 8)
+    hazards.forEach(h => {
+      h.y = h.baseY + Math.sin(t * 0.0024 * h.spd + h.phase) * h.ampY;
+      drawHazardBomb(h.x, h.y, h.r, t);
+    });
+
+    targets.forEach(obj => {
+      if (obj.hit) return;
+
+      if (obj.type === 'bullseye') {
+        obj.y = obj.baseY + Math.sin(t * 0.002 * obj.spd + obj.phase) * obj.ampY;
+        ctx.strokeStyle = '#6b4423';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(obj.x, obj.y + obj.r * 0.7);
+        ctx.lineTo(obj.x, ground);
+        ctx.stroke();
+        drawBullseyeTarget(obj.x, obj.y, obj.r);
+
+      } else if (obj.type === 'fruit') {
+        obj.x = obj.baseX + Math.sin(t * 0.0022 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.cos(t * 0.0022 * obj.spd + obj.phase) * obj.ampY;
+        ctx.strokeStyle = '#65a30d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(obj.baseX, obj.anchorY);
+        ctx.lineTo(obj.x, obj.y - obj.r * 0.8);
+        ctx.stroke();
+        drawFruit(obj.x, obj.y, obj.r, obj.fruitKind);
+
+      } else if (obj.type === 'balloon') {
+        obj.y += obj.vy;
+        obj.x = obj.baseX + Math.sin(t * 0.003 * obj.wobbleSpd + obj.phase) * 20;
+        if (obj.y < -obj.r * 2) {
+          obj.y = ground - 20;
+        }
+        drawBalloon(obj.x, obj.y, obj.r, obj.color);
+
+      } else if (obj.type === 'clay') {
+        if (obj.timer > 0) {
+          obj.timer--;
+          return;
+        }
+        obj.x += obj.vx;
+        obj.y += obj.vy;
+        obj.vy += 0.14;
+        if (obj.y > ground + 30 || obj.x < W * 0.25) {
+          obj.x = W + 40;
+          obj.y = ground - rand(60, 130);
+          obj.vx = -rand(3.3, 4.5);
+          obj.vy = -rand(7.5, 9.8);
+          obj.timer = 45;
+        }
+        drawClayPigeon(obj.x, obj.y, obj.r);
+
+      } else if (obj.type === 'glass') {
+        obj.x = obj.baseX + Math.sin(t * 0.0024 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.cos(t * 0.002 * obj.spd + obj.phase) * obj.ampY;
+        if (obj.subType === 'bottle') {
+          ctx.fillStyle = '#5c3a21';
+          ctx.fillRect(obj.x - 14, obj.y + obj.r * 0.9, 28, Math.max(0, ground - (obj.y + obj.r * 0.9)));
+          drawGlassBottle(obj.x, obj.y, obj.r);
+        } else {
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(obj.baseX, H * 0.05);
+          ctx.lineTo(obj.x, obj.y - obj.r);
+          ctx.stroke();
+          drawLantern(obj.x, obj.y, obj.r);
+        }
+
+      } else if (obj.type === 'windmillTarget' && windmillHub) {
+        const a = windmillHub.angle + (obj.armIndex * Math.PI) / 2;
+        obj.x = windmillHub.x + Math.cos(a) * windmillHub.radius;
+        obj.y = windmillHub.y + Math.sin(a) * windmillHub.radius;
+        drawBullseyeTarget(obj.x, obj.y, obj.r);
+
+      } else if (obj.type === 'haunted') {
+        obj.x = obj.baseX + Math.sin(t * 0.002 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.cos(t * 0.0025 * obj.spd + obj.phase) * obj.ampY;
+        if (obj.subType === 'pumpkin') drawPumpkin(obj.x, obj.y, obj.r);
+        else drawSpiritSkull(obj.x, obj.y, obj.r);
+
+      } else if (obj.type === 'shield') {
+        obj.x = obj.baseX + Math.sin(t * 0.002 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.cos(t * 0.0023 * obj.spd + obj.phase) * obj.ampY;
+        drawKnightShield(obj.x, obj.y, obj.r);
+
+      } else if (obj.type === 'phoenix') {
+        obj.x = obj.baseX + Math.sin(t * 0.0018 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.cos(t * 0.003 * obj.spd + obj.phase) * obj.ampY;
+        drawPhoenix(obj.x, obj.y, obj.r, t);
+
+      } else if (obj.type === 'dragonCrystal' && dragonBoss) {
+        const slots = obj.totalSlots || 5;
+        const a = dragonBoss.angle + (obj.slot * Math.PI * 2) / slots;
+        obj.x = dragonBoss.x + Math.cos(a) * dragonBoss.orbitR;
+        obj.y = dragonBoss.y + Math.sin(a) * dragonBoss.orbitR;
+        drawCrystalOrb(obj.x, obj.y, obj.r, t, obj.isArchonSeal ? '#fde047' : '#38bdf8');
+
+      } else if (obj.type === 'stormTotem') {
+        obj.x = obj.baseX + Math.sin(t * 0.0024 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.cos(t * 0.0022 * obj.spd + obj.phase) * obj.ampY;
+        drawStormTotem(obj.x, obj.y, obj.r, t);
+
+      } else if (obj.type === 'solarPrism' && windmillHub) {
+        const a = windmillHub.angle + (obj.armIndex * Math.PI * 2) / (obj.totalArms || 6);
+        obj.x = windmillHub.x + Math.cos(a) * windmillHub.radius;
+        obj.y = windmillHub.y + Math.sin(a) * windmillHub.radius;
+        drawSolarPrism(obj.x, obj.y, obj.r, t);
+
+      } else if (obj.type === 'cyberDrone') {
+        obj.x = obj.baseX + Math.sin(t * 0.0028 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.cos(t * 0.0031 * obj.spd + obj.phase) * obj.ampY;
+        drawCyberDrone(obj.x, obj.y, obj.r, t);
+
+      } else if (obj.type === 'leviathanCore') {
+        obj.x = obj.baseX + Math.sin(t * 0.0022 * obj.spd + obj.phase) * obj.ampX;
+        obj.y = obj.baseY + Math.sin(t * 0.0034 * obj.spd + obj.phase) * obj.ampY;
+        drawLeviathanCore(obj.x, obj.y, obj.r, t);
+      }
+    });
+  }
+
+  // --- SHOOT & COLLISION LOGIC ---
+  function shootArrow() {
+    if (!drag || state !== 'playing' || arrowsLeft <= 0) return;
+    drag = false;
+    const lvl = LEVELS[currentLevelIdx];
+    const dx = bowPos.x - aim.x;
+    const dy = bowPos.y - aim.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 10) return;
+
+    const angle = Math.atan2(dy, dx);
+    const p = clamp(d / 135, 0, 1);
+
+    if (lvl.isLight) {
+      // LEVELS 11-15: SPEED-OF-LIGHT PHOTON BEAM & INSTANT RAYCAST
+      const maxRay = Math.hypot(W, H) * 1.25;
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      let endX = bowPos.x + cosA * maxRay;
+      let endY = bowPos.y + sinA * maxRay;
+
+      if (sinA > 0.02) {
+        const tGround = (ground - bowPos.y) / sinA;
+        if (tGround > 0 && tGround < maxRay) {
+          endX = bowPos.x + cosA * tGround;
+          endY = ground;
+        }
+      }
+
+      lightBeams.push({
+        x1: bowPos.x,
+        y1: bowPos.y,
+        x2: endX,
+        y2: endY,
+        life: 24,
+        maxLife: 24
+      });
+
+      AudioFX.lightShoot();
+      screenFlash = 0.35;
+      addShake(11, 14);
+
+      const hitList = [];
+      for (const obj of targets) {
+        if (obj.hit) continue;
+        const vx = endX - bowPos.x;
+        const vy = endY - bowPos.y;
+        const wx = obj.x - bowPos.x;
+        const wy = obj.y - bowPos.y;
+        const lenSq = vx * vx + vy * vy;
+        const proj = clamp((wx * vx + wy * vy) / Math.max(1, lenSq), 0, 1);
+        const cx = bowPos.x + proj * vx;
+        const cy = bowPos.y + proj * vy;
+        const dist = Math.hypot(obj.x - cx, obj.y - cy);
+        if (dist <= obj.r + 16) {
+          hitList.push({ obj, distAlong: proj });
+        }
+      }
+
+      hitList.sort((a, b) => a.distAlong - b.distAlong);
+      const directHits = hitList.slice(0, lvl.pierceCount || 6);
+
+      if (directHits.length > 0) {
+        directHits.forEach(({ obj }) => {
+          destroyTargetWithPower(obj, true, 0);
+        });
+      } else {
+        combo = 0;
+        burst(endX, endY, ['#ffffff', '#38bdf8', '#fde047'], 16, 5);
+      }
+
+      arrowsLeft--;
+      updateHUD();
+      scheduleTimer(checkLevelStatus, 360);
+      return;
+    }
+
+    // Levels 1-10 Ballistic Arrow
+    const speed = (10 + p * 18) * (lvl.speedMult || 1);
+    arrows.push({
+      x: bowPos.x,
+      y: bowPos.y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      active: true,
+      stuckTimer: 0,
+      piercesLeft: lvl.pierceCount || 1,
+      hitIds: new Set(),
+      angle
+    });
+
+    arrowsLeft--;
+    AudioFX.shoot();
+    updateHUD();
+  }
+
+  function destroyTargetWithPower(obj, isCenterHit = false, chainDepth = 0) {
+    if (!obj || obj.hit) return;
+    obj.hit = true;
+    const lvl = LEVELS[currentLevelIdx];
+
+    if (lvl.isLight) {
+      spawnLightningStrike(obj.x, obj.y, chainDepth > 0);
+      addScore(chainDepth > 0 ? 220 : 300, obj.x, obj.y - 22, chainDepth > 0 ? '⚡ CHAIN LIGHTNING!' : '⚡ THUNDER STRIKE!');
+      if (chainDepth === 0) showToast('⚡ LIGHTNING ANNIHILATION!');
+
+      if (chainDepth < (lvl.chainCount || 1)) {
+        const chainRange = (lvl.blastRadius || 120) * 1.65;
+        let nearest = null;
+        let bestD = chainRange;
+        for (const other of targets) {
+          if (other.hit) continue;
+          const d = Math.hypot(other.x - obj.x, other.y - obj.y);
+          if (d < bestD) {
+            bestD = d;
+            nearest = other;
+          }
+        }
+        if (nearest) {
+          lightningBolts.push({
+            points: generateJaggedPoints(obj.x, obj.y, nearest.x, nearest.y, 42, 4),
+            life: 24,
+            maxLife: 24,
+            width: 4.5,
+            color: '#fde047'
+          });
+          scheduleTimer(() => {
+            destroyTargetWithPower(nearest, true, chainDepth + 1);
+            updateHUD();
+            checkLevelStatus();
+          }, 90);
+        }
+      }
+      return;
+    }
+
+    // Levels 1-10 Target Destruction Effects
+    if (obj.type === 'fruit') {
+      AudioFX.fruitSplash();
+      const cols = obj.fruitKind === 'watermelon' ? ['#ef4444', '#22c55e', '#fecaca'] :
+                   obj.fruitKind === 'pineapple' ? ['#facc15', '#fef08a', '#16a34a'] :
+                   ['#ef4444', '#fee2e2', '#22c55e'];
+      burst(obj.x, obj.y, cols, 28, 6);
+      addScore(120, obj.x, obj.y - 20, 'JUICY SPLASH!');
+      showToast('🍉 JUICY FRUIT SLICE!');
+    } else if (obj.type === 'balloon') {
+      AudioFX.pop();
+      burst(obj.x, obj.y, [obj.color, '#ffffff'], 24, 6);
+      addScore(100, obj.x, obj.y - 20, 'POP!');
+      showToast('🎈 BALLOON POPPED!');
+    } else if (obj.type === 'glass') {
+      AudioFX.shatter();
+      burst(obj.x, obj.y, ['#a7f3d0', '#fef08a', '#ffffff'], 28, 6.5);
+      addScore(130, obj.x, obj.y - 20, 'SHATTER!');
+      showToast('✨ CLEAN SHATTER!');
+    } else if (obj.type === 'dragonCrystal') {
+      AudioFX.dragonHit();
+      addShake(10, 16);
+      burst(obj.x, obj.y, ['#38bdf8', '#e0f2fe', '#f43f5e'], 32, 7);
+      addScore(250, obj.x, obj.y - 20, 'CRYSTAL SHATTERED!');
+      showToast('🐉 DRAGON CRYSTAL DESTROYED!');
+    } else {
+      if (isCenterHit) {
+        AudioFX.bullseye();
+        burst(obj.x, obj.y, ['#fde047', '#ffffff', '#fb923c'], 26, 6);
+        addScore(150, obj.x, obj.y - 20, 'BULLSEYE!');
+        showToast('🎯 PERFECT BULLSEYE!');
+      } else {
+        AudioFX.thud();
+        burst(obj.x, obj.y, ['#f8fafc', '#fbbf24'], 16, 4.5);
+        addScore(100, obj.x, obj.y - 20, 'DIRECT HIT!');
+      }
+    }
+
+    if (lvl.blastRadius > 0) {
+      shockwaves.push({
+        x: obj.x,
+        y: obj.y,
+        r: 6,
+        maxR: lvl.blastRadius,
+        life: 16,
+        maxLife: 16,
+        color: lvl.tipColor || '#fbbf24'
+      });
+    }
+  }
+
+  function checkLevelStatus() {
+    if (state !== 'playing') return;
+    const remainingTargets = targets.filter(t => !t.hit).length;
+    const activeFlyingArrows = arrows.filter(a => a.active).length;
+
+    if (remainingTargets === 0) {
+      state = 'levelEnd';
+      const lvl = LEVELS[currentLevelIdx];
+      const bonus = arrowsLeft * 60;
+      score += bonus;
+      if (score > bestScore) {
+        bestScore = score;
+        try { localStorage.setItem('arrowfall15_best', String(bestScore)); } catch (e) {}
+      }
+      updateHUD();
+
+      const stars = arrowsLeft >= 3 ? 3 : arrowsLeft >= 1 ? 2 : 1;
+      const prevStars = levelStars[lvl.id] || 0;
+      if (stars > prevStars) {
+        levelStars[lvl.id] = stars;
+        try { localStorage.setItem('arrowfall15_stars', JSON.stringify(levelStars)); } catch (e) {}
+      }
+
+      AudioFX.win();
+      scheduleTimer(() => {
+        $('endKicker').textContent = `REALM ${lvl.id} OF 15 COMPLETE`;
+        $('endTitle').innerHTML = lvl.id === 15
+          ? 'ETERNITY <span>ASCENDED!</span>'
+          : lvl.id === 10
+            ? 'LIGHT ARROW <span>UNLOCKED!</span>'
+            : 'REALM <span>CLEARED!</span>';
+        $('endStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+        const unlockNote = lvl.id === 10
+          ? '<br><span style="color:#7dd3fc;font-weight:800">⚡ Next: Speed-of-Light &amp; Lightning Arrows!</span>'
+          : '';
+        $('endSummary').innerHTML = `Arrows Remaining Bonus: <b style="color:#ffd36a">+${bonus}</b><br>Total Campaign Score: <b style="color:#ffd36a">${score}</b>${unlockNote}`;
+        $('nextLevelBtn').classList.toggle('hidden', lvl.id === 15);
+        $('endModal').classList.remove('hidden');
+      }, 600);
+    } else if (arrowsLeft === 0 && activeFlyingArrows === 0) {
+      state = 'levelEnd';
+      const lvl = LEVELS[currentLevelIdx];
+      AudioFX.lose();
+      scheduleTimer(() => {
+        $('endKicker').textContent = `REALM ${lvl.id} FAILED`;
+        $('endTitle').innerHTML = 'OUT OF <span>ARROWS</span>';
+        $('endStars').textContent = '☆☆☆';
+        $('endSummary').textContent = `${remainingTargets} target${remainingTargets > 1 ? 's' : ''} remained! Adjust for the wind and try again.`;
+        $('nextLevelBtn').classList.add('hidden');
+        $('endModal').classList.remove('hidden');
+      }, 450);
+    }
+  }
+
+  // --- MAIN ANIMATION LOOP ---
+  function frame(t) {
+    elapsed = t;
+
+    ctx.save();
+    if (shakeTime > 0) {
+      shakeTime--;
+      ctx.translate(rand(-shakeMag, shakeMag), rand(-shakeMag, shakeMag));
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    drawBackground(t);
+    drawArcher();
+    updateAndDrawTargets(t);
+
+    const lvl = LEVELS[currentLevelIdx];
+
+    // Update & Draw Flying Arrows (Levels 1-10)
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const a = arrows[i];
+      if (a.active) {
+        a.vx += wind * 0.013;
+        a.vy += 0.21;
+        a.x += a.vx;
+        a.y += a.vy;
+        a.angle = Math.atan2(a.vy, a.vx);
+
+        // Emit elemental trail particles for Levels 2-10
+        if (lvl.id >= 2 && Math.random() < 0.75) {
+          particles.push({
+            x: a.x - Math.cos(a.angle) * 20,
+            y: a.y - Math.sin(a.angle) * 20,
+            vx: rand(-0.6, 0.6),
+            vy: rand(-0.6, 0.6),
+            r: rand(2, 4.2),
+            life: 16,
+            max: 16,
+            color: lvl.tipColor,
+            gravity: 0
+          });
+        }
+
+        // Check Hazard Bomb Collisions (Level 8)
+        let hitBomb = false;
+        for (const h of hazards) {
+          if (Math.hypot(a.x - h.x, a.y - h.y) < h.r + 6) {
+            hitBomb = true;
+            a.active = false;
+            combo = 0;
+            arrowsLeft = Math.max(0, arrowsLeft - 1);
+            updateHUD();
+            AudioFX.explosion();
+            addShake(14, 22);
+            burst(h.x, h.y, ['#ef4444', '#f97316', '#facc15', '#18181b'], 34, 7);
+            showToast('💥 BOMB HIT! -1 ARROW', true);
+            break;
+          }
+        }
+
+        // Check Target Collisions
+        if (!hitBomb) {
+          for (const obj of targets) {
+            if (obj.hit || a.hitIds.has(obj) || (obj.type === 'clay' && obj.timer > 0)) continue;
+            const dist = Math.hypot(a.x - obj.x, a.y - obj.y);
+            if (dist < obj.r + 6) {
+              a.hitIds.add(obj);
+              const isCenter = dist < obj.r * 0.35;
+              destroyTargetWithPower(obj, isCenter, 0);
+
+              a.piercesLeft--;
+              if (a.piercesLeft <= 0 && obj.type !== 'fruit' && obj.type !== 'balloon' && obj.type !== 'glass') {
+                a.active = false;
+                a.stuckTimer = 18;
+              }
+              updateHUD();
+              if (!a.active) break;
+            }
+          }
+        }
+
+        // Ground or Off-screen boundary
+        if (a.active && (a.y >= ground || a.x > W + 80 || a.x < -80 || a.y < -220)) {
+          if (a.y >= ground) {
+            a.y = ground;
+            a.active = false;
+            a.stuckTimer = 24;
+            AudioFX.thud();
+          } else {
+            arrows.splice(i, 1);
+          }
+          if (a.hitIds.size === 0) combo = 0;
+          checkLevelStatus();
+          continue;
+        }
+      } else {
+        a.stuckTimer--;
+        if (a.stuckTimer <= 0) {
+          arrows.splice(i, 1);
+          checkLevelStatus();
+          continue;
+        }
+      }
+
+      drawArrowWorld(a.x, a.y, a.angle, 52);
+    }
+
+    // Draw Shockwaves
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.life--;
+      const progress = 1 - sw.life / sw.maxLife;
+      const curR = sw.r + (sw.maxR - sw.r) * progress;
+      ctx.save();
+      ctx.globalAlpha = clamp(sw.life / sw.maxLife, 0, 1);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 4 * (1 - progress) + 1;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, curR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+
+    // Draw Speed-of-Light Photon Beams (Levels 11-15)
+    for (let i = lightBeams.length - 1; i >= 0; i--) {
+      const b = lightBeams[i];
+      b.life--;
+      const alpha = clamp(b.life / b.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 28;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 14 * alpha;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5 * alpha;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+      ctx.restore();
+      if (b.life <= 0) lightBeams.splice(i, 1);
+    }
+
+    // Draw Jagged Lightning Bolts (Levels 11-15)
+    for (let i = lightningBolts.length - 1; i >= 0; i--) {
+      const bolt = lightningBolts[i];
+      bolt.life--;
+      const alpha = clamp(bolt.life / bolt.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = bolt.color;
+      ctx.shadowBlur = 22;
+      ctx.strokeStyle = bolt.color;
+      ctx.lineWidth = bolt.width * alpha + 1.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      bolt.points.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = (bolt.width * 0.45) * alpha + 0.8;
+      ctx.stroke();
+      ctx.restore();
+      if (bolt.life <= 0) lightningBolts.splice(i, 1);
+    }
+
+    // Update & Draw Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.life--;
+      ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update & Draw Floating Score Popups
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.y -= 0.75;
+      f.life--;
+      ctx.globalAlpha = clamp(f.life / 20, 0, 1);
+      ctx.fillStyle = f.color;
+      ctx.font = '900 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 8;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      if (f.life <= 0) floatTexts.splice(i, 1);
+    }
+
+    drawAimAssist();
+    ctx.restore();
+
+    // Lightning Sky Flash Overlay
+    if (screenFlash > 0) {
+      ctx.fillStyle = `rgba(224, 242, 254, ${screenFlash * 0.38})`;
+      ctx.fillRect(0, 0, W, H);
+      screenFlash = Math.max(0, screenFlash - 0.045);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // --- LEVEL SELECT MODAL BUILDER ---
+  function renderLevelGrid() {
+    const grid = $('levelGrid');
+    grid.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const starsCount = levelStars[lvl.id] || 0;
+      const card = document.createElement('div');
+      card.className = `lvl-card ${idx === currentLevelIdx ? 'active' : ''} ${lvl.isLight ? 'light-realm' : ''}`;
+      card.innerHTML = `
+        <div class="lvl-card-top">
+          <span>REALM ${lvl.id}</span>
+          <span>${lvl.icon}</span>
+        </div>
+        <div class="lvl-card-title">${lvl.name}<br><small style="color:#94a3b8;font-weight:500">${lvl.subtitle}</small></div>
+        <div class="lvl-stars">${'⭐'.repeat(starsCount)}${'☆'.repeat(3 - starsCount)}</div>
+      `;
+      card.onclick = () => {
+        AudioFX.unlock();
+        $('levelModal').classList.add('hidden');
+        $('startModal').classList.add('hidden');
+        $('endModal').classList.add('hidden');
+        setupLevel(idx);
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  // --- INPUT CONTROLS (MOUSE & TOUCH) ---
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    AudioFX.unlock();
+    if (state !== 'playing' || arrowsLeft <= 0) return;
+    const p = getPointerPos(e);
+    if (p.x > W * 0.48 && p.y < ground - 20) return;
+    drag = true;
+    aim = { ...bowPos };
+    pullDist = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const p = getPointerPos(e);
+    const dx = bowPos.x - p.x;
+    const dy = bowPos.y - p.y;
+    const d = Math.hypot(dx, dy);
+    const maxPull = 135;
+    const scale = Math.min(1, maxPull / Math.max(1, d));
+    aim = { x: bowPos.x - dx * scale, y: bowPos.y - dy * scale };
+    pullDist = Math.min(maxPull, d);
+  });
+
+  canvas.addEventListener('pointerup', shootArrow);
+  canvas.addEventListener('pointercancel', () => { drag = false; });
+
+  // --- UI BUTTON BINDINGS ---
+  $('playCampaignBtn').onclick = () => {
+    AudioFX.unlock();
+    $('startModal').classList.add('hidden');
+    score = 0;
+    setupLevel(0);
+  };
+
+  $('openLevelsFromStartBtn').onclick = () => {
+    AudioFX.unlock();
+    renderLevelGrid();
+    $('levelModal').classList.remove('hidden');
+  };
+
+  $('levelsBtn').onclick = () => {
+    AudioFX.unlock();
+    renderLevelGrid();
+    $('levelModal').classList.remove('hidden');
+  };
+
+  $('closeLevelsBtn').onclick = () => {
+    $('levelModal').classList.add('hidden');
+  };
+
+  $('restartLevelBtn').onclick = () => {
+    AudioFX.unlock();
+    $('endModal').classList.add('hidden');
+    setupLevel(currentLevelIdx);
+  };
+
+  $('retryModalBtn').onclick = () => {
+    AudioFX.unlock();
+    $('endModal').classList.add('hidden');
+    setupLevel(currentLevelIdx);
+  };
+
+  $('nextLevelBtn').onclick = () => {
+    AudioFX.unlock();
+    $('endModal').classList.add('hidden');
+    if (currentLevelIdx < LEVELS.length - 1) {
+      setupLevel(currentLevelIdx + 1);
+    }
+  };
+
+  $('endLevelsBtn').onclick = () => {
+    AudioFX.unlock();
+    $('endModal').classList.add('hidden');
+    renderLevelGrid();
+    $('levelModal').classList.remove('hidden');
+  };
+
+  $('muteBtn').onclick = () => AudioFX.toggleMute();
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' && drag) drag = false;
+    if (e.code === 'KeyR' && state === 'playing') setupLevel(currentLevelIdx);
+  });
+
+  // Boot game
+  resize();
+  setupLevel(0, true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
