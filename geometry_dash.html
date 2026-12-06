@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry Dash Web Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #0b0f19;
+            color: #ffffff;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6), inset 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8), 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .neon-button {
+            transition: all 0.2s ease;
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        .neon-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px currentColor;
+        }
+
+        .neon-button:active {
+            transform: scale(0.95);
+        }
+
+        /* Custom scrollbar for level select */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center relative">
+
+    <!-- MAIN MENU SCREEN -->
+    <div id="menu-screen" class="absolute inset-0 flex flex-col items-center justify-between p-8 bg-gradient-to-b from-indigo-950 via-gray-900 to-black z-20">
+        <div class="text-center mt-6">
+            <h1 class="text-5xl md:text-7xl font-black text-cyan-400 tracking-wider neon-text animate-pulse">GEOMETRY DASH</h1>
+            <p class="text-cyan-200 text-sm md:text-base mt-2 tracking-widest">WEB EDITION</p>
+        </div>
+
+        <div class="flex flex-col gap-4 w-64">
+            <button onclick="openLevelSelect()" class="neon-button bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold py-4 px-6 rounded-xl text-lg uppercase tracking-wider flex items-center justify-center gap-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Play
+            </button>
+            <button onclick="openCustomizer()" class="neon-button bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-4 px-6 rounded-xl text-lg uppercase tracking-wider flex items-center justify-center gap-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.378A4 4 0 005.5 14h6.879M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Customize
+            </button>
+        </div>
+
+        <div class="text-xs text-gray-500 tracking-wider">
+            Controls: Space / Up Arrow / Click to Jump or Fly. Hold space/click in Ship mode.
+        </div>
+    </div>
+
+    <!-- LEVEL SELECT SCREEN -->
+    <div id="level-select-screen" class="absolute inset-0 flex flex-col items-center justify-between p-6 bg-gray-950 z-20 hidden">
+        <div class="flex items-center justify-between w-full max-w-5xl mt-2">
+            <button onclick="backToMenu()" class="bg-gray-800 hover:bg-gray-700 text-white p-3 rounded-xl flex items-center gap-2 font-bold text-sm transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Back
+            </button>
+            <h2 class="text-3xl font-black text-cyan-400 tracking-wider">SELECT LEVEL</h2>
+            <div class="w-20"></div>
+        </div>
+
+        <!-- 10 Level Grid -->
+        <div id="levels-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 w-full max-w-5xl my-auto overflow-y-auto max-h-[70vh] p-2">
+            <!-- Level cards injected by JavaScript -->
+        </div>
+
+        <div class="text-xs text-gray-500">Master all 10 extended levels with portals, gravity flips & ship flights!</div>
+    </div>
+
+        <div class="text-xs text-gray-500 tracking-wider">
+            Controls: Space / Up Arrow / Click to Jump or Fly. Hold in Ship mode.
+        </div>
+    </div>
+
+    <!-- LEVEL SELECT SCREEN -->
+    <div id="level-select-screen" class="absolute inset-0 flex flex-col items-center justify-between p-6 bg-gray-950 z-20 hidden">
+        <div class="flex items-center justify-between w-full max-w-4xl mt-2">
+            <button onclick="backToMenu()" class="bg-gray-800 hover:bg-gray-700 text-white p-3 rounded-xl flex items-center gap-2 font-bold text-sm transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Back
+            </button>
+            <h2 class="text-3xl font-black text-cyan-400 tracking-wider">SELECT LEVEL</h2>
+            <div class="w-20"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-4xl my-auto">
+            <!-- Level 1 -->
+            <div onclick="startLevel(0)" class="bg-gray-900 border-2 border-cyan-500/50 hover:border-cyan-400 p-6 rounded-2xl cursor-pointer flex flex-col justify-between transition transform hover:-translate-y-2 group neon-glow">
+                <div>
+                    <div class="text-cyan-400 font-bold text-sm">LEVEL 1</div>
+                    <h3 class="text-2xl font-black text-white mt-1 group-hover:text-cyan-300">Stereo Madness</h3>
+                    <p class="text-gray-400 text-xs mt-2">Easy • Standard Cube & Ship</p>
+                </div>
+                <div class="mt-6 flex items-center justify-between">
+                    <span id="level-0-stars" class="text-yellow-400 font-bold">★ 0/3</span>
+                    <span id="level-0-best" class="text-cyan-400 font-bold text-sm">Best: 0%</span>
+                </div>
+            </div>
+
+            <!-- Level 2 -->
+            <div onclick="startLevel(1)" class="bg-gray-900 border-2 border-green-500/50 hover:border-green-400 p-6 rounded-2xl cursor-pointer flex flex-col justify-between transition transform hover:-translate-y-2 group shadow-lg shadow-green-900/20">
+                <div>
+                    <div class="text-green-400 font-bold text-sm">LEVEL 2</div>
+                    <h3 class="text-2xl font-black text-white mt-1 group-hover:text-green-300">Back On Track</h3>
+                    <p class="text-gray-400 text-xs mt-2">Normal • Fast Gravity Shifts</p>
+                </div>
+                <div class="mt-6 flex items-center justify-between">
+                    <span id="level-1-stars" class="text-yellow-400 font-bold">★ 0/3</span>
+                    <span id="level-1-best" class="text-green-400 font-bold text-sm">Best: 0%</span>
+                </div>
+            </div>
+
+            <!-- Level 3 -->
+            <div onclick="startLevel(2)" class="bg-gray-900 border-2 border-purple-500/50 hover:border-purple-400 p-6 rounded-2xl cursor-pointer flex flex-col justify-between transition transform hover:-translate-y-2 group shadow-lg shadow-purple-900/20">
+                <div>
+                    <div class="text-purple-400 font-bold text-sm">LEVEL 3</div>
+                    <h3 class="text-2xl font-black text-white mt-1 group-hover:text-purple-300">Polargeist</h3>
+                    <p class="text-gray-400 text-xs mt-2">Hard • Intense Obstacles & Rings</p>
+                </div>
+                <div class="mt-6 flex items-center justify-between">
+                    <span id="level-2-stars" class="text-yellow-400 font-bold">★ 0/3</span>
+                    <span id="level-2-best" class="text-purple-400 font-bold text-sm">Best: 0%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-xs text-gray-500">Complete previous levels or practice to master your skills!</div>
+    </div>
+
+    <!-- CUSTOMIZER SCREEN -->
+    <div id="customizer-screen" class="absolute inset-0 flex flex-col items-center justify-between p-6 bg-gray-950 z-20 hidden">
+        <div class="flex items-center justify-between w-full max-w-2xl mt-2">
+            <button onclick="backToMenu()" class="bg-gray-800 hover:bg-gray-700 text-white p-3 rounded-xl flex items-center gap-2 font-bold text-sm transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Back
+            </button>
+            <h2 class="text-3xl font-black text-purple-400 tracking-wider">CUBE CUSTOMIZER</h2>
+            <div class="w-20"></div>
+        </div>
+
+        <div class="flex flex-col items-center gap-8 my-auto w-full max-w-md bg-gray-900 p-8 rounded-2xl border border-purple-500/30">
+            <!-- Preview Canvas -->
+            <div class="relative w-32 h-32 bg-black/60 rounded-xl flex items-center justify-center border border-purple-500/50 shadow-inner">
+                <canvas id="preview-canvas" width="80" height="80" class="rounded"></canvas>
+            </div>
+
+            <!-- Color Palette -->
+            <div class="w-full">
+                <label class="text-sm font-bold text-gray-400 block mb-3 uppercase tracking-wider text-center">Primary Color</label>
+                <div class="grid grid-cols-6 gap-3">
+                    <div onclick="setPlayerColor('#00ffff')" class="w-10 h-10 rounded-lg bg-cyan-400 cursor-pointer hover:scale-110 transition shadow-md shadow-cyan-400/40"></div>
+                    <div onclick="setPlayerColor('#3b82f6')" class="w-10 h-10 rounded-lg bg-blue-500 cursor-pointer hover:scale-110 transition shadow-md shadow-blue-500/40"></div>
+                    <div onclick="setPlayerColor('#8b5cf6')" class="w-10 h-10 rounded-lg bg-purple-500 cursor-pointer hover:scale-110 transition shadow-md shadow-purple-500/40"></div>
+                    <div onclick="setPlayerColor('#ec4899')" class="w-10 h-10 rounded-lg bg-pink-500 cursor-pointer hover:scale-110 transition shadow-md shadow-pink-500/40"></div>
+                    <div onclick="setPlayerColor('#ef4444')" class="w-10 h-10 rounded-lg bg-red-500 cursor-pointer hover:scale-110 transition shadow-md shadow-red-500/40"></div>
+                    <div onclick="setPlayerColor('#eab308')" class="w-10 h-10 rounded-lg bg-yellow-500 cursor-pointer hover:scale-110 transition shadow-md shadow-yellow-500/40"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-xs text-gray-500">Pick your favorite color to customize your cube in game.</div>
+    </div>
+
+    <!-- GAMEPLAY UI LAYER -->
+    <div id="game-ui" class="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 z-10 hidden">
+        <!-- Top Bar -->
+        <div class="flex flex-col gap-2 w-full max-w-4xl mx-auto">
+            <div class="flex justify-between items-center">
+                <button onclick="pauseGame()" class="pointer-events-auto bg-gray-900/80 hover:bg-gray-800 text-white font-bold p-3 rounded-xl backdrop-blur border border-gray-700 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </button>
+                <div id="level-title-display" class="text-xl md:text-2xl font-black text-white drop-shadow-md tracking-wider">Level Name</div>
+                <div id="attempt-display" class="text-cyan-400 font-bold text-sm bg-gray-900/80 px-4 py-2 rounded-xl backdrop-blur border border-gray-700">Attempt 1</div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-800/80 h-3 rounded-full overflow-hidden backdrop-blur border border-gray-700/50 relative">
+                <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 w-0 transition-all duration-75"></div>
+                <span id="progress-percent" class="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold text-white drop-shadow">0%</span>
+            </div>
+        </div>
+
+        <!-- Mobile Touch Controls Indicator -->
+        <div id="touch-hint" class="text-center text-white/40 text-xs pb-4 animate-pulse md:hidden">
+            Tap anywhere to jump / fly
+        </div>
+    </div>
+
+    <!-- PAUSE MENU MODAL -->
+    <div id="pause-modal" class="absolute inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-30 hidden">
+        <div class="bg-gray-900 border border-gray-800 p-8 rounded-3xl flex flex-col items-center gap-6 max-w-sm w-full mx-4 shadow-2xl">
+            <h2 class="text-3xl font-black text-cyan-400 tracking-wider">PAUSED</h2>
+            <div class="flex flex-col gap-3 w-full">
+                <button onclick="resumeGame()" class="neon-button bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold py-3 rounded-xl uppercase tracking-wider">Resume</button>
+                <button onclick="restartLevel()" class="bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 rounded-xl uppercase tracking-wider transition">Restart</button>
+                <button onclick="quitToMenu()" class="bg-red-600/20 hover:bg-red-600/30 text-red-400 font-bold py-3 rounded-xl uppercase tracking-wider transition">Exit Level</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL COMPLETE MODAL -->
+    <div id="win-modal" class="absolute inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center z-30 hidden">
+        <div class="bg-gray-900 border-2 border-cyan-500/50 p-8 rounded-3xl flex flex-col items-center gap-6 max-w-sm w-full mx-4 shadow-2xl neon-glow">
+            <h2 class="text-3xl font-black text-cyan-400 tracking-wider animate-bounce">LEVEL COMPLETE!</h2>
+            <div class="flex gap-2 text-3xl" id="win-stars">
+                <span>★</span><span>★</span><span>★</span>
+            </div>
+            <div class="text-gray-300 font-bold text-lg" id="win-attempts">Attempts: 5</div>
+            <div class="flex flex-col gap-3 w-full">
+                <button onclick="nextLevel()" id="next-level-btn" class="neon-button bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold py-3 rounded-xl uppercase tracking-wider">Next Level</button>
+                <button onclick="restartLevel()" class="bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 rounded-xl uppercase tracking-wider transition">Replay</button>
+                <button onclick="quitToMenu()" class="bg-gray-800 hover:bg-gray-700 text-gray-400 font-bold py-3 rounded-xl uppercase tracking-wider transition">Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME CANVAS -->
+    <canvas id="game-canvas" class="absolute inset-0 w-full h-full block z-0"></canvas>
+
+    <!-- GAME ENGINE & LOGIC SCRIPT -->
+    <script>
+        // --- AUDIO SYNTHESIZER (WEB AUDIO API) ---
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playJump() {
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(600, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            }
+            playDeath() {
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+            playPortal() {
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(900, this.ctx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            }
+            playWin() {
+                this.init();
+                if (!this.ctx) return;
+                const notes = [261.63, 329.63, 392.00, 523.25];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.12);
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime + idx * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + idx * 0.12 + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + idx * 0.12);
+                    osc.stop(this.ctx.currentTime + idx * 0.12 + 0.3);
+                });
+            }
+        }
+
+        const soundEngine = new SoundEngine();
+
+        // --- GAME DATA & STATE ---
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const previewCanvas = document.getElementById('preview-canvas');
+        const previewCtx = previewCanvas.getContext('2d');
+
+        let gameState = 'MENU'; // MENU, LEVEL_SELECT, CUSTOMIZER, PLAYING, PAUSED, WIN
+        let currentLevelIndex = 0;
+        let attempts = 1;
+        let playerColor = '#00ffff';
+
+        // Level Save Progress Data for 10 Levels
+        let playerProgressData = JSON.parse(localStorage.getItem('gd_progress')) || Array(10).fill({ best: 0, stars: 0 });
+        if (playerProgressData.length < 10) {
+            playerProgressData = Array(10).fill({ best: 0, stars: 0 });
+        }
+
+        // Physics & Game Variables
+        let gravity = 1; // 1 normal, -1 inverted
+        let score = 0;
+        let cameraX = 0;
+        let levelLength = 12000;
+        let gameSpeed = 8;
+        let particles = [];
+        let isHolding = false;
+
+        // Player Object
+        let player = {
+            x: 150,
+            y: 300,
+            size: 40,
+            vy: 0,
+            rotation: 0,
+            isGrounded: false,
+            mode: 'CUBE', // CUBE or SHIP
+            reset() {
+                this.x = 150;
+                this.y = 300;
+                this.vy = 0;
+                this.rotation = 0;
+                this.isGrounded = false;
+                this.mode = 'CUBE';
+                gravity = 1;
+            }
+        };
+
+        // Helper generator to build extended 10 levels
+        function buildLevelData(name, diffText, bgColors, groundColor, lineColor, levelLen, speed, patternGenerator) {
+            const rawObstacles = patternGenerator();
+            return {
+                name,
+                diffText,
+                bgGradient: bgColors,
+                groundColor,
+                lineColor,
+                length: levelLen,
+                speed,
+                initialObstacles: rawObstacles,
+                obstacles: []
+            };
+        }
+
+        // Helper functions for building level patterns
+        function generateLevel1() {
+            let obs = [];
+            let x = 800;
+            while(x < 11500) {
+                let r = Math.random();
+                if(r < 0.25) {
+                    obs.push({ x: x, y: 0, type: 'spike', w: 40, h: 40 });
+                    x += 350;
+                } else if(r < 0.45) {
+                    obs.push({ x: x, y: 0, type: 'spike', w: 40, h: 40 });
+                    obs.push({ x: x + 40, y: 0, type: 'spike', w: 40, h: 40 });
+                    x += 450;
+                } else if(r < 0.65) {
+                    obs.push({ x: x, y: 0, type: 'block', w: 80, h: 80 });
+                    x += 400;
+                } else if(r < 0.8) {
+                    obs.push({ x: x, y: 0, type: 'jump_pad', w: 50, h: 25 });
+                    obs.push({ x: x + 300, y: 0, type: 'spike', w: 40, h: 40 });
+                    obs.push({ x: x + 340, y: 0, type: 'spike', w: 40, h: 40 });
+                    x += 650;
+                } else if(r < 0.9) {
+                    obs.push({ x: x, y: 0, type: 'ship_portal', w: 50, h: 200 });
+                    obs.push({ x: x + 400, y: 140, type: 'spike', w: 40, h: 40 });
+                    obs.push({ x: x + 700, y: 80, type: 'spike', w: 40, h: 40 });
+                    obs.push({ x: x + 1000, y: 0, type: 'cube_portal', w: 50, h: 200 });
+                    x += 1300;
+                } else {
+                    obs.push({ x: x, y: 0, type: 'jump_ring', w: 40, h: 40 });
+                    obs.push({ x: x + 250, y: 0, type: 'spike', w: 40, h: 40 });
+                    x += 450;
+                }
+            }
+            return obs;
+        }
+
+        function generateLevelComplex(levelNum) {
+            let obs = [];
+            let x = 700;
+            let targetLength = 11000 + levelNum * 1200;
+            let inShip = false;
+            let gravityFlipped = false;
+
+            while (x < targetLength) {
+                let r = Math.random();
+
+                // Switch modes via portals periodically
+                if (r < 0.12 && !inShip) {
+                    obs.push({ x: x, y: 0, type: 'ship_portal', w: 50, h: 200 });
+                    inShip = true;
+                    x += 400;
+                    // Create flight cavern obstacle sequence
+                    for(let i=0; i < 4 + levelNum; i++) {
+                        let yPos = Math.random() > 0.5 ? 220 : 60;
+                        obs.push({ x: x, y: yPos, type: 'spike', w: 40, h: 40 });
+                        x += 350;
+                    }
+                    obs.push({ x: x, y: 0, type: 'cube_portal', w: 50, h: 200 });
+                    inShip = false;
+                    x += 450;
+                    continue;
+                }
+
+                if (r >= 0.12 && r < 0.22) {
+                    obs.push({ x: x, y: 0, type: 'gravity_portal', w: 50, h: 200 });
+                    gravityFlipped = !gravityFlipped;
+                    x += 350;
+                    obs.push({ x: x, y: gravityFlipped ? 280 : 0, type: 'spike', w: 40, h: 40 });
+                    x += 400;
+                    continue;
+                }
+
+                if (r >= 0.22 && r < 0.45) {
+                    // Double / Triple spikes
+                    let count = Math.min(3, 1 + Math.floor(Math.random() * (levelNum > 4 ? 3 : 2)));
+                    for(let k=0; k<count; k++) {
+                        obs.push({ x: x + k*40, y: gravityFlipped ? 280 : 0, type: 'spike', w: 40, h: 40 });
+                    }
+                    x += count * 40 + 320;
+                    continue;
+                }
+
+                if (r >= 0.45 && r < 0.65) {
+                    // Jump Pad combo
+                    obs.push({ x: x, y: gravityFlipped ? 295 : 0, type: 'jump_pad', w: 50, h: 25 });
+                    obs.push({ x: x + 280, y: gravityFlipped ? 280 : 0, type: 'spike', w: 40, h: 40 });
+                    obs.push({ x: x + 320, y: gravityFlipped ? 280 : 0, type: 'spike', w: 40, h: 40 });
+                    x += 550;
+                    continue;
+                }
+
+                if (r >= 0.65 && r < 0.85) {
+                    // Block platform & Jump Ring
+                    obs.push({ x: x, y: gravityFlipped ? 200 : 0, type: 'block', w: 100, h: 80 });
+                    obs.push({ x: x + 160, y: 0, type: 'jump_ring', w: 40, h: 40 });
+                    obs.push({ x: x + 380, y: gravityFlipped ? 280 : 0, type: 'spike', w: 40, h: 40 });
+                    x += 550;
+                    continue;
+                }
+
+                // Default single spike + platform
+                obs.push({ x: x, y: 0, type: 'spike', w: 40, h: 40 });
+                x += 350;
+            }
+            return obs;
+        }
+
+        // Define 10 Complete Extended Levels
+        const levels = [
+            buildLevelData("Stereo Madness", "Easy", ['#0f172a', '#1e1b4b'], '#312e81', '#6366f1', 11500, 7.5, generateLevel1),
+            buildLevelData("Back On Track", "Easy", ['#064e3b', '#022c22'], '#065f46', '#10b981', 12500, 8.0, () => generateLevelComplex(2)),
+            buildLevelData("Polargeist", "Normal", ['#581c87', '#3b0764'], '#6b21a8', '#c084fc', 13500, 8.2, () => generateLevelComplex(3)),
+            buildLevelData("Dry Out", "Normal", ['#78350f', '#451a03'], '#92400e', '#f59e0b', 14500, 8.5, () => generateLevelComplex(4)),
+            buildLevelData("Base After Base", "Hard", ['#831843', '#500724'], '#9d174d', '#f43f5e', 15500, 8.8, () => generateLevelComplex(5)),
+            buildLevelData("Can't Let Go", "Hard", ['#1e3a8a', '#172554'], '#1d4ed8', '#60a5fa', 16500, 9.0, () => generateLevelComplex(6)),
+            buildLevelData("Jumper", "Harder", ['#14532d', '#052e16'], '#15803d', '#4ade80', 17500, 9.2, () => generateLevelComplex(7)),
+            buildLevelData("Time Machine", "Insane", ['#701a75', '#4a044e'], '#86198f', '#e879f9', 18500, 9.5, () => generateLevelComplex(8)),
+            buildLevelData("Cycles", "Insane", ['#312e81', '#1e1b4b'], '#4338ca', '#818cf8', 19500, 9.8, () => generateLevelComplex(9)),
+            buildLevelData("xStep", "Demon", ['#450a0a', '#1a0505'], '#991b1b', '#f87171', 21000, 10.2, () => generateLevelComplex(10))
+        ];
+
+        let currentLevel = levels[0];
+
+        // --- RESIZE CANVAS ---
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            drawPreview();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- UI NAVIGATION & MANAGEMENT ---
+        function openLevelSelect() {
+            gameState = 'LEVEL_SELECT';
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('level-select-screen').classList.remove('hidden');
+            renderLevelSelectGrid();
+        }
+
+        function renderLevelSelectGrid() {
+            const grid = document.getElementById('levels-grid');
+            grid.innerHTML = '';
+            levels.forEach((lvl, idx) => {
+                const data = playerProgressData[idx] || { best: 0, stars: 0 };
+                let starsStr = '';
+                for(let i=0; i<3; i++) {
+                    starsStr += i < data.stars ? '★' : '☆';
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-gray-900 border-2 border-cyan-500/40 hover:border-cyan-400 p-4 rounded-xl cursor-pointer flex flex-col justify-between transition transform hover:-translate-y-1 group";
+                card.onclick = () => startLevel(idx);
+                card.innerHTML = `
+                    <div>
+                        <div class="text-cyan-400 font-bold text-xs uppercase">LEVEL ${idx + 1} • ${lvl.diffText}</div>
+                        <h3 class="text-lg font-black text-white mt-1 group-hover:text-cyan-300 truncate">${lvl.name}</h3>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between text-xs">
+                        <span class="text-yellow-400 font-bold">${starsStr}</span>
+                        <span class="text-cyan-400 font-bold">Best: ${data.best}%</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openCustomizer() {
+            gameState = 'CUSTOMIZER';
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('customizer-screen').classList.remove('hidden');
+            drawPreview();
+        }
+
+        function backToMenu() {
+            gameState = 'MENU';
+            document.getElementById('level-select-screen').classList.add('hidden');
+            document.getElementById('customizer-screen').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+        }
+
+        function setPlayerColor(color) {
+            playerColor = color;
+            drawPreview();
+        }
+
+        function resetLevelObstacles(lvl) {
+            // Deep clone initial obstacles to guarantee fresh trigger state on every attempt/retry
+            lvl.obstacles = lvl.initialObstacles.map(obs => ({ ...obs, triggered: false }));
+        }
+
+        function startLevel(index) {
+            currentLevelIndex = index;
+            currentLevel = levels[index];
+            levelLength = currentLevel.length;
+            gameSpeed = currentLevel.speed;
+
+            resetLevelObstacles(currentLevel);
+
+            attempts = 1;
+            score = 0;
+            cameraX = 0;
+            player.reset();
+            particles = [];
+
+            document.getElementById('level-select-screen').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+            document.getElementById('level-title-display').innerText = currentLevel.name;
+            document.getElementById('attempt-display').innerText = `Attempt ${attempts}`;
+
+            gameState = 'PLAYING';
+        }
+
+        function pauseGame() {
+            if (gameState !== 'PLAYING') return;
+            gameState = 'PAUSED';
+            document.getElementById('pause-modal').classList.remove('hidden');
+        }
+
+        function resumeGame() {
+            if (gameState !== 'PAUSED') return;
+            document.getElementById('pause-modal').classList.add('hidden');
+            gameState = 'PLAYING';
+        }
+
+        function restartLevel() {
+            document.getElementById('pause-modal').classList.add('hidden');
+            document.getElementById('win-modal').classList.add('hidden');
+            attempts++;
+
+            // Crucial Fix: Reset all portal and trigger states on every death/restart
+            resetLevelObstacles(currentLevel);
+
+            cameraX = 0;
+            player.reset();
+            particles = [];
+            document.getElementById('attempt-display').innerText = `Attempt ${attempts}`;
+            gameState = 'PLAYING';
+        }
+
+        function quitToMenu() {
+            document.getElementById('pause-modal').classList.add('hidden');
+            document.getElementById('win-modal').classList.add('hidden');
+            document.getElementById('game-ui').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            gameState = 'MENU';
+        }
+
+        function triggerWin() {
+            gameState = 'WIN';
+            soundEngine.playWin();
+
+            const completion = 100;
+            let starsEarned = 3;
+
+            // Update Progress
+            if (completion > (playerProgressData[currentLevelIndex]?.best || 0)) {
+                playerProgressData[currentLevelIndex] = {
+                    best: completion,
+                    stars: Math.max(playerProgressData[currentLevelIndex]?.stars || 0, starsEarned)
+                };
+                localStorage.setItem('gd_progress', JSON.stringify(playerProgressData));
+            }
+
+            document.getElementById('win-attempts').innerText = `Attempts: ${attempts}`;
+            document.getElementById('win-modal').classList.remove('hidden');
+        }
+
+        function nextLevel() {
+            if (currentLevelIndex < levels.length - 1) {
+                document.getElementById('win-modal').classList.add('hidden');
+                startLevel(currentLevelIndex + 1);
+            } else {
+                quitToMenu();
+            }
+        }
+
+        // --- PREVIEW CANVAS DRAWING ---
+        function drawPreview() {
+            previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            previewCtx.fillStyle = playerColor;
+            previewCtx.fillRect(15, 15, 50, 50);
+            previewCtx.lineWidth = 4;
+            previewCtx.strokeStyle = '#ffffff';
+            previewCtx.strokeRect(15, 15, 50, 50);
+            // Inner eye or detail
+            previewCtx.fillStyle = '#ffffff';
+            previewCtx.fillRect(45, 25, 12, 12);
+        }
+
+        // --- INPUT HANDLING ---
+        function handleJumpStart() {
+            if (gameState === 'MENU' || gameState === 'LEVEL_SELECT' || gameState === 'CUSTOMIZER') return;
+            if (gameState === 'PAUSED') return;
+
+            if (gameState === 'WIN') return;
+
+            isHolding = true;
+
+            if (player.mode === 'CUBE') {
+                if (player.isGrounded) {
+                    player.vy = -16 * gravity;
+                    player.isGrounded = false;
+                    soundEngine.playJump();
+                    createJumpParticles();
+                }
+            }
+        }
+
+        function handleJumpEnd() {
+            isHolding = false;
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                e.preventDefault();
+                handleJumpStart();
+            }
+            if (e.code === 'Escape') {
+                if (gameState === 'PLAYING') pauseGame();
+                else if (gameState === 'PAUSED') resumeGame();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                handleJumpEnd();
+            }
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+            handleJumpStart();
+        });
+
+        window.addEventListener('mouseup', () => {
+            handleJumpEnd();
+        });
+
+        window.addEventListener('touchstart', (e) => {
+            if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+            handleJumpStart();
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            handleJumpEnd();
+        }, { passive: true });
+
+        // --- PARTICLE EFFECTS ---
+        function createJumpParticles() {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: player.x,
+                    y: gravity === 1 ? player.y + player.size : player.y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    size: Math.random() * 6 + 2,
+                    color: playerColor,
+                    life: 20
+                });
+            }
+        }
+
+        function createDeathParticles() {
+            for (let i = 0; i < 30; i++) {
+                particles.push({
+                    x: player.x + player.size / 2,
+                    y: player.y + player.size / 2,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 0.5) * 12,
+                    size: Math.random() * 8 + 4,
+                    color: playerColor,
+                    life: 40
+                });
+            }
+        }
+
+        // --- GAME UPDATE & PHYSICS LOOP ---
+        function update() {
+            if (gameState !== 'PLAYING') return;
+
+            cameraX += gameSpeed;
+
+            // Ground level calculation (canvas height - 120px)
+            const groundY = canvas.height - 120;
+
+            // Physics per mode
+            if (player.mode === 'CUBE') {
+                player.vy += 0.9 * gravity;
+                player.y += player.vy;
+
+                // Continuous jumping if holding jump key on ground
+                if (player.isGrounded && isHolding) {
+                    player.vy = -16 * gravity;
+                    player.isGrounded = false;
+                    soundEngine.playJump();
+                    createJumpParticles();
+                }
+
+                // Cube rotation when jumping
+                if (!player.isGrounded) {
+                    player.rotation += 12 * gravity;
+                } else {
+                    // Snap rotation to nearest 90 deg
+                    player.rotation = Math.round(player.rotation / 90) * 90;
+                }
+
+                // Ground Collision
+                if (gravity === 1) {
+                    if (player.y + player.size >= groundY) {
+                        player.y = groundY - player.size;
+                        player.vy = 0;
+                        player.isGrounded = true;
+                    }
+                } else {
+                    // Inverted gravity ground (ceiling is at groundY - 320)
+                    const ceilingY = groundY - 320;
+                    if (player.y <= ceilingY) {
+                        player.y = ceilingY;
+                        player.vy = 0;
+                        player.isGrounded = true;
+                    }
+                }
+            } else if (player.mode === 'SHIP') {
+                // Ship Physics (Hold to fly up)
+                if (isHolding) {
+                    player.vy -= 0.65 * gravity;
+                } else {
+                    player.vy += 0.65 * gravity;
+                }
+                player.y += player.vy;
+
+                // Clamp ship velocity
+                if (player.vy > 10) player.vy = 10;
+                if (player.vy < -10) player.vy = -10;
+
+                // Ship tilt rotation
+                player.rotation = player.vy * 3;
+
+                // Bounds check for ship
+                const ceilingY = groundY - 320;
+                if (player.y < ceilingY) {
+                    player.y = ceilingY;
+                    player.vy = 0;
+                }
+                if (player.y + player.size > groundY) {
+                    player.y = groundY - player.size;
+                    player.vy = 0;
+                }
+            }
+
+            // Obstacle Collisions & Triggers
+            let worldPlayerX = cameraX + player.x;
+            currentLevel.obstacles.forEach(obs => {
+                let obsScreenX = obs.x - cameraX + 150;
+
+                // Bounding boxes
+                let pLeft = player.x;
+                let pRight = player.x + player.size;
+                let pTop = player.y;
+                let pBottom = player.y + player.size;
+
+                let oTop = gravity === 1 ? groundY - obs.h - obs.y : groundY - 320 + obs.y;
+                let oLeft = obsScreenX;
+                let oRight = obsScreenX + obs.w;
+                let oBottom = oTop + obs.h;
+
+                // Check collision/interaction
+                if (pRight > oLeft && pLeft < oRight && pBottom > oTop && pTop < oBottom) {
+                    if (obs.type === 'spike') {
+                        die();
+                    } else if (obs.type === 'block') {
+                        if (player.vy > 0 && pBottom - player.vy <= oTop + 10 && gravity === 1) {
+                            player.y = oTop - player.size;
+                            player.vy = 0;
+                            player.isGrounded = true;
+                        } else if (player.vy < 0 && pTop - player.vy >= oBottom - 10 && gravity === -1) {
+                            player.y = oBottom;
+                            player.vy = 0;
+                            player.isGrounded = true;
+                        } else {
+                            die();
+                        }
+                    } else if (obs.type === 'gravity_portal') {
+                        if (!obs.triggered) {
+                            obs.triggered = true;
+                            gravity *= -1;
+                            soundEngine.playPortal();
+                        }
+                    } else if (obs.type === 'ship_portal') {
+                        if (!obs.triggered) {
+                            obs.triggered = true;
+                            player.mode = 'SHIP';
+                            soundEngine.playPortal();
+                        }
+                    } else if (obs.type === 'cube_portal') {
+                        if (!obs.triggered) {
+                            obs.triggered = true;
+                            player.mode = 'CUBE';
+                            soundEngine.playPortal();
+                        }
+                    } else if (obs.type === 'jump_ring') {
+                        if (!obs.triggered && isHolding) {
+                            obs.triggered = true;
+                            player.vy = -18 * gravity;
+                            soundEngine.playJump();
+                            createJumpParticles();
+                        }
+                    } else if (obs.type === 'jump_pad') {
+                        // Automatically launch player into a high long jump when touched
+                        if (!obs.triggered) {
+                            obs.triggered = true;
+                            player.vy = -22 * gravity;
+                            player.isGrounded = false;
+                            soundEngine.playJump();
+                            createJumpParticles();
+                        }
+                    }
+                }
+            });
+
+            // Track completion percent
+            let progress = Math.min(100, Math.floor((cameraX / levelLength) * 100));
+            document.getElementById('progress-bar-fill').style.width = `${progress}%`;
+            document.getElementById('progress-percent').innerText = `${progress}%`;
+
+            if (progress > (playerProgressData[currentLevelIndex]?.best || 0)) {
+                playerProgressData[currentLevelIndex] = {
+                    best: progress,
+                    stars: playerProgressData[currentLevelIndex]?.stars || 0
+                };
+            }
+
+            // Check Win Condition
+            if (cameraX >= levelLength) {
+                triggerWin();
+            }
+        }
+
+        function die() {
+            soundEngine.playDeath();
+            createDeathParticles();
+            restartLevel();
+        }
+
+        // --- RENDER LOOP ---
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Background Gradient
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGrad.addColorStop(0, currentLevel.bgGradient[0]);
+            bgGrad.addColorStop(1, currentLevel.bgGradient[1]);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Background Star/Line Grid Effect (Parallax)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            let gridOffset = (cameraX * 0.5) % 60;
+            for (let x = -gridOffset; x < canvas.width; x += 60) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+
+            const groundY = canvas.height - 120;
+
+            // Draw Ground
+            ctx.fillStyle = currentLevel.groundColor;
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+            // Neon Ground Line
+            ctx.strokeStyle = currentLevel.lineColor;
+            ctx.shadowColor = currentLevel.lineColor;
+            ctx.shadowBlur = 15;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.stroke();
+
+            // Inverted Ceiling Line
+            ctx.beginPath();
+            ctx.moveTo(0, groundY - 320);
+            ctx.lineTo(canvas.width, groundY - 320);
+            ctx.stroke();
+            ctx.shadowBlur = 0; // reset shadow
+
+            // Draw Obstacles
+            currentLevel.obstacles.forEach(obs => {
+                let obsScreenX = obs.x - cameraX + 150;
+                if (obsScreenX < -150 || obsScreenX > canvas.width + 150) return;
+
+                let oTop = gravity === 1 ? groundY - obs.h - obs.y : groundY - 320 + obs.y;
+
+                ctx.save();
+                if (obs.type === 'spike') {
+                    ctx.fillStyle = '#ff3366';
+                    ctx.shadowColor = '#ff3366';
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    if (gravity === 1) {
+                        ctx.moveTo(obsScreenX, groundY - obs.y);
+                        ctx.lineTo(obsScreenX + obs.w / 2, groundY - obs.y - obs.h);
+                        ctx.lineTo(obsScreenX + obs.w, groundY - obs.y);
+                    } else {
+                        let ceilingLine = groundY - 320;
+                        ctx.moveTo(obsScreenX, ceilingLine + obs.y);
+                        ctx.lineTo(obsScreenX + obs.w / 2, ceilingLine + obs.y + obs.h);
+                        ctx.lineTo(obsScreenX + obs.w, ceilingLine + obs.y);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (obs.type === 'block') {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 10;
+                    ctx.lineWidth = 3;
+                    ctx.fillRect(obsScreenX, oTop, obs.w, obs.h);
+                    ctx.strokeRect(obsScreenX, oTop, obs.w, obs.h);
+                } else if (obs.type === 'gravity_portal') {
+                    ctx.shadowColor = '#eab308';
+                    ctx.shadowBlur = 20;
+                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = '#eab308';
+                    ctx.fillStyle = 'rgba(234, 179, 8, 0.25)';
+                    ctx.beginPath();
+                    ctx.ellipse(obsScreenX + obs.w / 2, groundY - 160, obs.w / 2, 100, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.ellipse(obsScreenX + obs.w / 2, groundY - 160, obs.w / 4, 60, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (obs.type === 'ship_portal') {
+                    ctx.shadowColor = '#3b82f6';
+                    ctx.shadowBlur = 25;
+                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.fillStyle = 'rgba(59, 130, 246, 0.25)';
+                    ctx.beginPath();
+                    ctx.ellipse(obsScreenX + obs.w / 2, groundY - 160, obs.w / 2, 100, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#93c5fd';
+                    ctx.beginPath();
+                    ctx.ellipse(obsScreenX + obs.w / 2, groundY - 160, obs.w / 4, 60, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (obs.type === 'cube_portal') {
+                    ctx.shadowColor = '#a855f7';
+                    ctx.shadowBlur = 25;
+                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = '#a855f7';
+                    ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+                    ctx.beginPath();
+                    ctx.ellipse(obsScreenX + obs.w / 2, groundY - 160, obs.w / 2, 100, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#d8b4fe';
+                    ctx.beginPath();
+                    ctx.ellipse(obsScreenX + obs.w / 2, groundY - 160, obs.w / 4, 60, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (obs.type === 'jump_ring') {
+                    let ringY = gravity === 1 ? groundY - 60 : groundY - 260;
+                    ctx.shadowColor = '#eab308';
+                    ctx.shadowBlur = 18;
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(obsScreenX + 20, ringY, 22, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(obsScreenX + 20, ringY, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (obs.type === 'jump_pad') {
+                    // Draw a glowing orange semi-circular ground jump pad
+                    let padY = gravity === 1 ? groundY - 20 : groundY - 300;
+                    ctx.shadowColor = '#f97316';
+                    ctx.shadowBlur = 20;
+                    ctx.fillStyle = '#f97316';
+                    ctx.beginPath();
+                    if (gravity === 1) {
+                        ctx.ellipse(obsScreenX + obs.w / 2, padY + 20, obs.w / 2, 14, 0, Math.PI, 0, true);
+                    } else {
+                        ctx.ellipse(obsScreenX + obs.w / 2, padY, obs.w / 2, 14, 0, 0, Math.PI, true);
+                    }
+                    ctx.fill();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#fed7aa';
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            // Draw Proper Glowing End Finish Line
+            let finishScreenX = levelLength - cameraX + 150;
+            if (finishScreenX > -100 && finishScreenX < canvas.width + 100) {
+                ctx.save();
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 30;
+                ctx.lineWidth = 8;
+                ctx.strokeStyle = '#00ffff';
+                ctx.fillStyle = 'rgba(0, 255, 255, 0.2)';
+                
+                // Vertical laser finish banner
+                ctx.fillRect(finishScreenX, groundY - 320, 20, 320);
+                ctx.strokeRect(finishScreenX, groundY - 320, 20, 320);
+
+                // Glowing barrier particles/lines
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(finishScreenX + 10, groundY);
+                ctx.lineTo(finishScreenX + 10, groundY - 320);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Draw Particles
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.fillRect(p.x - cameraX + 150, p.y, p.size, p.size);
+                if (p.life <= 0) particles.splice(idx, 1);
+            });
+            ctx.shadowBlur = 0;
+
+            // Draw Player (Cube or Ship)
+            ctx.save();
+            ctx.translate(player.x + player.size / 2, player.y + player.size / 2);
+            ctx.rotate((player.rotation * Math.PI) / 180);
+
+            if (player.mode === 'CUBE') {
+                ctx.fillStyle = playerColor;
+                ctx.shadowColor = playerColor;
+                ctx.shadowBlur = 20;
+                ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
+                
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#ffffff';
+                ctx.strokeRect(-player.size / 2, -player.size / 2, player.size, player.size);
+
+                // Inner face detail
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(player.size / 6, -player.size / 4, 8, 8);
+            } else {
+                // Ship Mode Drawing
+                ctx.fillStyle = playerColor;
+                ctx.shadowColor = playerColor;
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.moveTo(20, 0);
+                ctx.lineTo(-20, -15);
+                ctx.lineTo(-10, 0);
+                ctx.lineTo(-20, 15);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // --- MAIN GAME LOOP ---
+        function loop() {
+            update();
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        // Start animation loop
+        requestAnimationFrame(loop);
+
+    </script>
+</body>
+</html>
