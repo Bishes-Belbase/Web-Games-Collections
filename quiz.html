@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Game</title>
+
+<style>
+
+:root{
+--bg:#f4f6f8;--card:#ffffff;--text:#222;
+--primary:#2563eb;--secondary:#e5e7eb;
+}
+body.dark{
+--bg:#0f172a;--card:#1e293b;--text:#f8fafc;
+--primary:#38bdf8;--secondary:#334155;
+}
+*{box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{margin:0;background:var(--bg);display:flex;justify-content:center;align-items:center;min-height:100vh;color:var(--text);transition:.3s;}
+.app{width:100%;max-width:420px;background:var(--card);border-radius:16px;padding:24px;box-shadow:0 10px 25px rgba(0,0,0,.1);}
+.screen{display:none}.screen.active{display:block;}
+h1,h2{text-align:center;margin:10px 0}
+.btn{width:100%;padding:14px;margin:8px 0;border:none;border-radius:12px;font-size:16px;cursor:pointer;background:var(--primary);color:white;}
+.btn.secondary{background:var(--secondary);color:var(--text);}
+.btn:disabled{opacity:.5;}
+.timer{text-align:center;font-weight:bold}
+.progress{height:8px;background:var(--secondary);border-radius:6px;overflow:hidden;margin:10px 0;}
+.progress div{height:100%;width:0%;background:var(--primary);transition:.3s;}
+.result{background:var(--secondary);padding:15px;border-radius:12px;text-align:center;margin:15px 0;}
+.result p{margin:6px 0;}
+.toggle{text-align:center;margin-bottom:10px;cursor:pointer;font-size:14px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<div class="toggle" onclick="toggleDark()">🌙 Toggle Dark Mode</div>
+
+<!-- START -->
+<div id="start" class="screen active">
+<h1>Quiz Game</h1>
+<button class="btn" onclick="show('category')">Start</button>
+<button class="btn secondary" onclick="show('leaderboard')">🏆 Leaderboard</button>
+</div>
+
+<!-- CATEGORY -->
+<div id="category" class="screen">
+<h2>Select Category</h2>
+<button class="btn" onclick="openLevels('science')">Science</button>
+<button class="btn" onclick="openLevels('math')">Math</button>
+<button class="btn" onclick="openLevels('gk')">GK</button>
+<button class="btn" onclick="openLevels('computer')">Computer</button>
+<button class="btn" onclick="openLevels('history')">History</button>
+<button class="btn" onclick="openLevels('country')">Country</button>
+<button class="btn secondary" onclick="show('start')">Back</button>
+</div>
+
+<!-- LEVELS -->
+<div id="levelsScreen" class="screen">
+<h2 id="levelTitle"></h2>
+<div id="levels"></div>
+<button class="btn secondary" onclick="show('category')">Back</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+<div class="timer">⏱ <span id="time">20</span>s</div>
+<div class="progress"><div id="bar"></div></div>
+<h2 id="question"></h2>
+<div id="options"></div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen">
+<h1>Level Complete 🎉</h1>
+<div class="result">
+<p>Score: <b><span id="score"></span>/100</b></p>
+<p>Correct: <span id="correct"></span></p>
+<p>Wrong: <span id="wrong"></span></p>
+</div>
+<button class="btn" onclick="showLevels()">Next Level</button>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leaderboard" class="screen">
+<h1>🏆 Leaderboard</h1>
+<div id="board"></div>
+<button class="btn secondary" onclick="show('start')">Back</button>
+</div>
+
+</div>
+
+<script>
+let cat, level=1, q=0, time=20, timer, score, correct, wrong;
+
+const unlock=JSON.parse(localStorage.getItem("unlock")) ||
+{science:1,math:1,gk:1,computer:1,history:1,country:1};
+const best=JSON.parse(localStorage.getItem("best")) || {};
+if(localStorage.getItem("dark")==="true")document.body.classList.add("dark");
+
+// Questions structured: data[category][level-1][question]
+const data={
+science:[
+[ // Level 1
+{q:"Red Planet?",o:["Mars","Earth","Venus","Jupiter"],a:"Mars"},
+{q:"Water formula?",o:["H2O","CO2","O2","NaCl"],a:"H2O"},
+{q:"Hottest planet?",o:["Venus","Mars","Earth","Mercury"],a:"Venus"},
+{q:"Atomic number of H?",o:["1","2","0","8"],a:"1"},
+{q:"Sun is a?",o:["Star","Planet","Moon","Asteroid"],a:"Star"},
+{q:"Boiling point of water?",o:["100°C","0°C","50°C","90°C"],a:"100°C"},
+{q:"Light speed?",o:["3x10^8 m/s","3x10^6","5x10^8","1x10^8"],a:"3x10^8 m/s"},
+{q:"Earth revolves around?",o:["Sun","Moon","Mars","Venus"],a:"Sun"},
+{q:"Chemical symbol of gold?",o:["Ag","Au","Gd","Go"],a:"Au"},
+{q:"Largest organ?",o:["Skin","Heart","Brain","Liver"],a:"Skin"}
+],
+[ // Level 2
+{q:"Main gas in air?",o:["Nitrogen","Oxygen","CO2","H2"],a:"Nitrogen"},
+{q:"Planet with rings?",o:["Saturn","Earth","Mars","Venus"],a:"Saturn"},
+{q:"Water freezes at?",o:["0°C","100°C","32°C","50°C"],a:"0°C"},
+{q:"Force = mass x ?",o:["Acceleration","Velocity","Speed","Distance"],a:"Acceleration"},
+{q:"Human blood type?",o:["A,B,O,AB","C,D","X,Y","P,Q"],a:"A,B,O,AB"},
+{q:"Largest planet?",o:["Jupiter","Earth","Mars","Venus"],a:"Jupiter"},
+{q:"Speed of sound?",o:["343 m/s","300 m/s","500 m/s","100 m/s"],a:"343 m/s"},
+{q:"Photosynthesis occurs in?",o:["Leaf","Root","Stem","Flower"],a:"Leaf"},
+{q:"pH of water?",o:["7","1","14","0"],a:"7"},
+{q:"Human body temp?",o:["37°C","36°C","39°C","35°C"],a:"37°C"}
+],
+// Level 3
+[{q:"Poisinous Gas in air?",o:["Nitrogen","Oxygen","CO2","CO"],a:"CO"},
+{q:"Acid to sustain life?",o:["DNA","Amino acid","Citric acid","A and B"],a:"A and B"},
+{q:"Water Boils at?",o:["0°C","100°C","338K","473K"],a:"473K"},
+{q:"Weight = mass x ?",o:["Acceleration","Velocity","Speed","Distance"],a:"Acceleration"},
+{q:"Human Chromosome type?",o:["A,B,O,AB","C,D","X,Y","P,Q"],a:"X,Y"},
+{q:"Smallest planet?",o:["Jupiter","Earth","Mercury","Venus"],a:"Mercury"},
+{q:"Speed of sound in Water?",o:["343 m/s","300 m/s","500 m/s","115 m/s"],a:"115 m/s"},
+{q:"Colour absorbed by chlorophill?",o:["Green","Blue","Red","Violet"],a:"Violet"},
+{q:"pH of Strong acid?",o:["7","1","14","0"],a:"0"},
+{q:"Element which reacts with HCl to give H2 gas?",o:["Zn","He","Cu","Au"],a:"Zn"}],
+//level 4
+[
+{q:"Water Scientific name?",o:["Hydroxide","Oxidane","Panoxyacid","Amphoteric liquid"],a:"Oxidane"},
+{q:"Coldest planet?",o:["Venus","Uranus","Neptune","Mercury"],a:"Uranus"},
+{q:"Atomic number of He?",o:["1","2","0","8"],a:"2"},
+{q:"Moon is a?",o:["Star","Planet","Satellite","Asteroid"],a:"Satellite"},
+{q:"Boiling point of Alcohol?",o:["100°C","0°C","78°C","90°C"],a:"78°C"},
+{q:"Light speed in vacuum?",o:["3x10^8 m/s","3x10^6","5x10^8","1x10^8"],a:"3x10^8 m/s"},
+{q:"Mars revolves around?",o:["Sun","Moon","Mars","Venus"],a:"Sun"},
+{q:"Chemical symbol of Silver?",o:["Ag","Au","Gd","Go"],a:"Ag"},
+{q:"Respiratory Organ?",o:["Skin","Nose","Brain","Liver"],a:"Nose"}
+],
+//level 5
+[
+	{q:"Molecular formula of mercurius chloride?",o:["Hg2Cl2","HgCl2","Hg2Cl","HgCl"],a:"Hg2Cl2"},
+{q:"Who wronged the Velocity of sound formula",o:["Newton","Laplace","Galilio","Mercury"],a:"Newton"},
+{q:"Atomic formula of Alpha-Particle?",o:["He++","He+","H+","Cs++++"],a:"He+"},
+{q:"Which one of these is Beta-particle?",o:["He++","e-","-1e0","e0"],a:"Star"},
+{q:"Which is strong acid?",o:["Vinegar","HCL","Sulphuric acid","Phosphoric acid"],a:"Phosphoric acid"},
+{q:"Relation between mass and energy",o:["E=mc","E=mv2","E=mc2","m=Ec2"],a:"E=mc2"},
+{q:"Mother of Computer",o:["Charles Babbage","Lady Augusta Ada","Lady Emily Dickinson","Lady Eizabeth"],a:"Lady Augusta Ada"},
+{q:"Latin Name of Sodium?",o:["Natrium","Natiod","Nadium","Nacloride"],a:"Natrium"},
+{q:"Reproductive organ in Male and Female?",o:["Penis_Vagina","Womb_Penis","Uterus","Liver"],a:"Penis_Vagina"}
+],
+],
+// Example other categories just Level 1 questions (repeat for demo), you can fill Level 2~10
+math:[
+
+[ 
+{q:"5×6?",o:["30","20","25","35"],a:"30"},
+{q:"√64?",o:["6","7","8","9"],a:"8"},
+{q:"12+8?",o:["20","18","22","25"],a:"20"},
+{q:"15/3?",o:["5","6","4","3"],a:"5"},
+{q:"7×7?",o:["49","42","56","36"],a:"49"},
+{q:"100-45?",o:["55","65","50","60"],a:"55"},
+{q:"10²?",o:["100","10","20","50"],a:"100"},
+{q:"9+10?",o:["19","21","20","18"],a:"19"},
+{q:"25-7?",o:["18","17","19","20"],a:"18"},
+{q:"6×8?",o:["48","42","54","46"],a:"48"}
+],
+
+[
+{q:"15 × 4?",o:["60","45","55","50"],a:"60"},
+{q:"81 ÷ 9?",o:["7","8","9","6"],a:"9"},
+{q:"14 + 27?",o:["41","39","40","43"],a:"41"},
+{q:"50 - 19?",o:["29","31","30","32"],a:"31"},
+{q:"11 × 11?",o:["111","121","131","101"],a:"121"},
+{q:"√100?",o:["20","5","10","8"],a:"10"},
+{q:"90 ÷ 10?",o:["8","9","7","6"],a:"9"},
+{q:"18 × 5?",o:["80","85","90","95"],a:"90"},
+{q:"33 + 44?",o:["66","77","88","76"],a:"77"},
+{q:"72 ÷ 8?",o:["8","6","9","7"],a:"9"}
+],
+
+[
+{q:"25 × 12?",o:["300","250","275","325"],a:"300"},
+{q:"144 ÷ 12?",o:["11","12","13","14"],a:"12"},
+{q:"45 + 38?",o:["82","83","84","81"],a:"83"},
+{q:"200 - 75?",o:["115","120","125","130"],a:"125"},
+{q:"13² ?",o:["169","156","176","196"],a:"169"},
+{q:"√169?",o:["11","12","13","14"],a:"13"},
+{q:"9 × 15?",o:["125","135","145","155"],a:"135"},
+{q:"120 ÷ 5?",o:["20","22","24","26"],a:"24"},
+{q:"56 + 67?",o:["123","122","124","121"],a:"123"},
+{q:"8³ ?",o:["512","256","128","64"],a:"512"}
+],
+
+[
+{q:"35 × 14?",o:["490","470","480","500"],a:"490"},
+{q:"225 ÷ 15?",o:["12","15","18","20"],a:"15"},
+{q:"(20 + 15) × 2?",o:["60","70","80","90"],a:"70"},
+{q:"500 - 248?",o:["252","250","248","254"],a:"252"},
+{q:"√256?",o:["14","15","16","18"],a:"16"},
+{q:"17² ?",o:["279","289","299","309"],a:"289"},
+{q:"144 ÷ 6?",o:["22","24","26","28"],a:"24"},
+{q:"19 × 3?",o:["57","59","61","63"],a:"57"},
+{q:"1000 ÷ 25?",o:["30","35","40","45"],a:"40"},
+{q:"75 + 125?",o:["150","175","200","225"],a:"200"}
+],
+
+[
+{q:"125 × 8?",o:["900","1000","1100","950"],a:"1000"},
+{q:"1024 ÷ 32?",o:["30","32","34","36"],a:"32"},
+{q:"(18 × 5) + 60?",o:["140","150","160","170"],a:"150"},
+{q:"999 - 456?",o:["543","553","563","533"],a:"543"},
+{q:"√625?",o:["20","22","25","30"],a:"25"},
+{q:"21² ?",o:["421","441","461","481"],a:"441"},
+{q:"12³ ?",o:["1440","1728","1331","1560"],a:"1728"},
+{q:"(45 ÷ 5) × 9?",o:["72","81","90","99"],a:"81"},
+{q:"250 × 4?",o:["900","950","1000","1050"],a:"1000"},
+{q:"1/2 of 500?",o:["200","225","250","275"],a:"250"}
+]
+
+],
+ 
+gk:[
+
+// Level 1
+[
+{q:"Capital of Nepal?",o:["Kathmandu","Pokhara","Biratnagar","Lalitpur"],a:"Kathmandu"},
+{q:"National animal of Nepal?",o:["Tiger","Cow","Dog","Elephant"],a:"Cow"},
+{q:"Tallest mountain?",o:["K2","Everest","Kangchenjunga","Makalu"],a:"Everest"},
+{q:"Sun rises in the?",o:["West","North","East","South"],a:"East"},
+{q:"How many continents?",o:["5","6","7","8"],a:"7"},
+{q:"Fastest land animal?",o:["Lion","Tiger","Cheetah","Horse"],a:"Cheetah"},
+{q:"Largest ocean?",o:["Atlantic","Indian","Pacific","Arctic"],a:"Pacific"},
+{q:"Currency of Japan?",o:["Yuan","Won","Yen","Dollar"],a:"Yen"},
+{q:"Colors in rainbow?",o:["5","6","7","8"],a:"7"},
+{q:"National flower of Nepal?",o:["Rose","Lily","Rhododendron","Lotus"],a:"Rhododendron"}
+],
+
+// Level 2
+[
+{q:"Who invented telephone?",o:["Edison","Bell","Tesla","Newton"],a:"Bell"},
+{q:"Smallest continent?",o:["Europe","Australia","Antarctica","Africa"],a:"Australia"},
+{q:"Which planet is blue?",o:["Mars","Earth","Neptune","Saturn"],a:"Earth"},
+{q:"Largest desert?",o:["Sahara","Gobi","Arabian","Kalahari"],a:"Sahara"},
+{q:"First man on moon?",o:["Yuri","Neil Armstrong","Buzz","Aldrin"],a:"Neil Armstrong"},
+{q:"Which gas do plants absorb?",o:["Oxygen","CO2","Nitrogen","Hydrogen"],a:"CO2"},
+{q:"Olympics held every?",o:["2 yrs","3 yrs","4 yrs","5 yrs"],a:"4 yrs"},
+{q:"Currency of USA?",o:["Euro","Peso","Dollar","Pound"],a:"Dollar"},
+{q:"H2O is?",o:["Salt","Water","Oxygen","Hydrogen"],a:"Water"},
+{q:"Longest river?",o:["Amazon","Nile","Yangtze","Ganga"],a:"Nile"}
+],
+
+// Level 3
+[
+{q:"UN headquarters?",o:["Paris","Geneva","New York","London"],a:"New York"},
+{q:"Largest island?",o:["Greenland","Iceland","Maldives","Borneo"],a:"Greenland"},
+{q:"Human heart chambers?",o:["2","3","4","5"],a:"4"},
+{q:"Speed of light?",o:["3x10^8","3x10^6","1x10^5","5x10^7"],a:"3x10^8"},
+{q:"Inventor of bulb?",o:["Newton","Tesla","Edison","Ford"],a:"Edison"},
+{q:"Which blood group is universal donor?",o:["A","B","O-","AB"],a:"O-"},
+{q:"Metal liquid at room temp?",o:["Iron","Mercury","Gold","Silver"],a:"Mercury"},
+{q:"First country to land on moon?",o:["USA","Russia","China","India"],a:"USA"},
+{q:"Largest mammal?",o:["Elephant","Blue Whale","Giraffe","Rhino"],a:"Blue Whale"},
+{q:"Primary language of Brazil?",o:["Spanish","Portuguese","French","English"],a:"Portuguese"}
+],
+
+// Level 4
+[
+{q:"Study of earthquakes?",o:["Biology","Seismology","Zoology","Astronomy"],a:"Seismology"},
+{q:"World's largest rainforest?",o:["Congo","Amazon","Daintree","Sundarbans"],a:"Amazon"},
+{q:"Which vitamin from sunlight?",o:["A","B","C","D"],a:"D"},
+{q:"Hardest natural substance?",o:["Iron","Diamond","Gold","Quartz"],a:"Diamond"},
+{q:"First Olympic games?",o:["1896","1900","1888","1912"],a:"1896"},
+{q:"Which organ purifies blood?",o:["Heart","Kidney","Lungs","Liver"],a:"Kidney"},
+{q:"Chemical symbol Fe?",o:["Lead","Iron","Fluorine","Zinc"],a:"Iron"},
+{q:"Largest volcano?",o:["Mauna Loa","Etna","Fuji","Kilimanjaro"],a:"Mauna Loa"},
+{q:"Which country has pyramids?",o:["Mexico","Egypt","Peru","India"],a:"Egypt"},
+{q:"Fastest bird?",o:["Eagle","Falcon","Crow","Owl"],a:"Falcon"}
+],
+
+// Level 5
+[
+{q:"First artificial satellite?",o:["Apollo","Sputnik","Voyager","Hubble"],a:"Sputnik"},
+{q:"Unit of electric resistance?",o:["Volt","Ohm","Ampere","Watt"],a:"Ohm"},
+{q:"Who proposed relativity?",o:["Newton","Einstein","Galileo","Bohr"],a:"Einstein"},
+{q:"Largest coral reef?",o:["Red Sea","Great Barrier","Belize","Maldives"],a:"Great Barrier"},
+{q:"Which layer protects Earth?",o:["Troposphere","Ozone","Ionosphere","Mesosphere"],a:"Ozone"},
+{q:"First president USA?",o:["Lincoln","Washington","Adams","Jefferson"],a:"Washington"},
+{q:"SI unit of force?",o:["Joule","Pascal","Newton","Watt"],a:"Newton"},
+{q:"Which country invented paper?",o:["India","China","Egypt","Greece"],a:"China"},
+{q:"Heaviest land animal?",o:["Hippo","Elephant","Rhino","Buffalo"],a:"Elephant"},
+{q:"Study of stars?",o:["Geology","Astronomy","Ecology","Meteorology"],a:"Astronomy"}
+]
+
+],
+
+computer:[
+
+// Level 1
+[
+{q:"Brain of computer?",o:["CPU","RAM","Mouse","Keyboard"],a:"CPU"},
+{q:"Which device is used to type?",o:["Monitor","Keyboard","Speaker","Printer"],a:"Keyboard"},
+{q:"Computer storage unit?",o:["Byte","Meter","Liter","Gram"],a:"Byte"},
+{q:"Which is an output device?",o:["Mouse","Keyboard","Monitor","Scanner"],a:"Monitor"},
+{q:"Full form of CPU?",o:["Central Process Unit","Central Processing Unit","Computer Personal Unit","Control Processing Unit"],a:"Central Processing Unit"},
+{q:"Which one is software?",o:["Mouse","Windows","Keyboard","Hard disk"],a:"Windows"},
+{q:"Laptop is a?",o:["Mobile computer","Supercomputer","Server","Tablet"],a:"Mobile computer"},
+{q:"Which stores data permanently?",o:["RAM","ROM","Cache","Register"],a:"ROM"},
+{q:"Cursor is seen on?",o:["Printer","Monitor","Speaker","Router"],a:"Monitor"},
+{q:"Which is used to click?",o:["Mouse","CPU","UPS","SSD"],a:"Mouse"}
+],
+
+// Level 2
+[
+{q:"Full form of RAM?",o:["Random Access Memory","Read Access Memory","Run Accept Memory","Real Actual Memory"],a:"Random Access Memory"},
+{q:"Which company made Windows?",o:["Apple","Microsoft","Google","IBM"],a:"Microsoft"},
+{q:"Shortcut copy?",o:["Ctrl+C","Ctrl+V","Ctrl+X","Ctrl+P"],a:"Ctrl+C"},
+{q:"Brain inside CPU?",o:["Chip","ALU","ROM","SSD"],a:"ALU"},
+{q:"Printer is?",o:["Input","Output","Storage","Processing"],a:"Output"},
+{q:"Which is a browser?",o:["Chrome","Excel","Photoshop","Linux"],a:"Chrome"},
+{q:"1 Kilobyte = ?",o:["1024 bytes","100 bytes","512 bytes","2048 bytes"],a:"1024 bytes"},
+{q:"Folder stores?",o:["Files","CPU","RAM","Internet"],a:"Files"},
+{q:"Which is NOT hardware?",o:["Monitor","Keyboard","MS Word","Mouse"],a:"MS Word"},
+{q:"UPS stands for?",o:["Uninterruptible Power Supply","United Power System","Universal Power Source","Ultra Power Supply"],a:"Uninterruptible Power Supply"}
+],
+
+// Level 3
+[
+{q:"Full form of URL?",o:["Uniform Resource Locator","Universal Resource Link","Unified Reference Locator","Uniform Recall Link"],a:"Uniform Resource Locator"},
+{q:"Which is an operating system?",o:["Linux","Google","Intel","Oracle"],a:"Linux"},
+{q:"Binary uses?",o:["0 and 1","1 and 2","2 and 3","A and B"],a:"0 and 1"},
+{q:"SSD is faster than?",o:["RAM","HDD","Cache","GPU"],a:"HDD"},
+{q:"Which is programming language?",o:["Python","Chrome","Intel","AMD"],a:"Python"},
+{q:"Google is a?",o:["Search engine","CPU","Compiler","OS"],a:"Search engine"},
+{q:"Which memory is volatile?",o:["RAM","ROM","DVD","SSD"],a:"RAM"},
+{q:"Firewall protects from?",o:["Viruses","Electricity","Dust","Heat"],a:"Viruses"},
+{q:"Excel is used for?",o:["Spreadsheets","Videos","Music","Browsing"],a:"Spreadsheets"},
+{q:"WWW stands for?",o:["World Wide Web","World Web Wide","Web World Wide","Wide World Web"],a:"World Wide Web"}
+],
+
+// Level 4
+[
+{q:"Father of Computer?",o:["Charles Babbage","Newton","Einstein","Jobs"],a:"Charles Babbage"},
+{q:"MAC is made by?",o:["Apple","Dell","HP","Lenovo"],a:"Apple"},
+{q:"IP address identifies?",o:["Network device","Keyboard","Monitor","Printer"],a:"Network device"},
+{q:"HTML used for?",o:["Web pages","Gaming","Hacking","Servers"],a:"Web pages"},
+{q:"Which is NOT OS?",o:["Windows","Linux","Oracle","MacOS"],a:"Oracle"},
+{q:"Cache memory is?",o:["Very fast","Very slow","External","Optical"],a:"Very fast"},
+{q:"LAN means?",o:["Local Area Network","Large Area Network","Long Area Node","Light Access Network"],a:"Local Area Network"},
+{q:"Bug means?",o:["Error","Virus","Dust","Heat"],a:"Error"},
+{q:"Which company created iPhone?",o:["Samsung","Apple","Sony","Nokia"],a:"Apple"},
+{q:"GPU used for?",o:["Graphics","Typing","Printing","Networking"],a:"Graphics"}
+],
+
+// Level 5
+[
+{q:"First programmer?",o:["Ada Lovelace","Bill Gates","Alan Turing","Jobs"],a:"Ada Lovelace"},
+{q:"AI stands for?",o:["Artificial Intelligence","Auto Information","Advanced Internet","Applied Interface"],a:"Artificial Intelligence"},
+{q:"Quantum computer uses?",o:["Qubits","Bytes","Bits","Nodes"],a:"Qubits"},
+{q:"HTTP is?",o:["Protocol","Browser","OS","Language"],a:"Protocol"},
+{q:"Linux is open?",o:["Source","Circuit","Network","Hardware"],a:"Source"},
+{q:"Phishing is?",o:["Cyber attack","Game","Programming","Search"],a:"Cyber attack"},
+{q:"Cloud computing stores data on?",o:["Internet","CPU","Mouse","USB"],a:"Internet"},
+{q:"Encryption provides?",o:["Security","Speed","Color","Storage"],a:"Security"},
+{q:"Database example?",o:["MySQL","Python","HTML","CPU"],a:"MySQL"},
+{q:"5G is related to?",o:["Network","Storage","Processor","Display"],a:"Network"}
+]
+
+],
+
+history:[
+
+// Level 1
+[
+{q:"Father of History?",o:["Herodotus","Plato","Socrates","Aristotle"],a:"Herodotus"},
+{q:"First President of USA?",o:["Lincoln","Washington","Jefferson","Adams"],a:"Washington"},
+{q:"Great Wall is in?",o:["India","China","Japan","Korea"],a:"China"},
+{q:"Who discovered America?",o:["Columbus","Newton","Cook","Marco Polo"],a:"Columbus"},
+{q:"Taj Mahal built by?",o:["Akbar","Shah Jahan","Babur","Humayun"],a:"Shah Jahan"},
+{q:"World War II ended in?",o:["1945","1939","1918","1960"],a:"1945"},
+{q:"First man on moon?",o:["Armstrong","Yuri","Buzz","Michael"],a:"Armstrong"},
+{q:"Pyramids belong to?",o:["Greece","Egypt","Rome","Persia"],a:"Egypt"},
+{q:"Napoleon was from?",o:["France","Italy","Spain","Portugal"],a:"France"},
+{q:"Roman Empire located in?",o:["Europe","Asia","Africa","Australia"],a:"Europe"}
+],
+
+// Level 2
+[
+{q:"Who was Buddha?",o:["Prince","King","Warrior","Trader"],a:"Prince"},
+{q:"Magna Carta signed in?",o:["England","France","Rome","India"],a:"England"},
+{q:"First World War began in?",o:["1914","1920","1930","1905"],a:"1914"},
+{q:"Who freed India?",o:["Gandhi","Lincoln","Mandela","Churchill"],a:"Gandhi"},
+{q:"Industrial Revolution started in?",o:["Britain","USA","China","Germany"],a:"Britain"},
+{q:"Who was Julius Caesar?",o:["Roman leader","Greek king","Egyptian god","Persian ruler"],a:"Roman leader"},
+{q:"Berlin Wall fell in?",o:["1989","1975","1995","1965"],a:"1989"},
+{q:"First Olympics held in?",o:["Greece","Italy","France","USA"],a:"Greece"},
+{q:"Who was Cleopatra?",o:["Egyptian queen","Roman queen","Greek goddess","French ruler"],a:"Egyptian queen"},
+{q:"Renaissance began in?",o:["Italy","Spain","India","China"],a:"Italy"}
+],
+
+// Level 3
+[
+{q:"Who led Mongols?",o:["Genghis Khan","Attila","Kublai","Tamerlane"],a:"Genghis Khan"},
+{q:"Cold War between?",o:["USA & USSR","China & Japan","India & UK","France & Spain"],a:"USA & USSR"},
+{q:"First printing press?",o:["Gutenberg","Edison","Bell","Tesla"],a:"Gutenberg"},
+{q:"Ottoman capital?",o:["Constantinople","Rome","Athens","Cairo"],a:"Constantinople"},
+{q:"Who painted Mona Lisa?",o:["Da Vinci","Michelangelo","Raphael","Donatello"],a:"Da Vinci"},
+{q:"Pearl Harbor attacked by?",o:["Japan","Germany","Italy","Russia"],a:"Japan"},
+{q:"League of Nations formed after?",o:["WWI","WWII","Cold War","Crimean"],a:"WWI"},
+{q:"Who abolished slavery USA?",o:["Lincoln","Roosevelt","Wilson","Truman"],a:"Lincoln"},
+{q:"Titanic sank in?",o:["1912","1905","1920","1898"],a:"1912"},
+{q:"Who unified Germany?",o:["Bismarck","Hitler","Kaiser","Frederick"],a:"Bismarck"}
+],
+
+// Level 4
+[
+{q:"Who was first emperor Rome?",o:["Augustus","Nero","Caesar","Caligula"],a:"Augustus"},
+{q:"Spanish Armada defeated by?",o:["England","France","Portugal","Italy"],a:"England"},
+{q:"Who started Protestant Reformation?",o:["Martin Luther","Calvin","Henry","Erasmus"],a:"Martin Luther"},
+{q:"Battle of Waterloo?",o:["1815","1800","1825","1799"],a:"1815"},
+{q:"Who was Lenin?",o:["Russian leader","German king","French general","Italian pope"],a:"Russian leader"},
+{q:"Aztec civilization located?",o:["Mexico","Brazil","Peru","Chile"],a:"Mexico"},
+{q:"Who wrote Communist Manifesto?",o:["Karl Marx","Engels","Lenin","Stalin"],a:"Karl Marx"},
+{q:"Persian Wars vs?",o:["Greeks","Romans","Egyptians","Mongols"],a:"Greeks"},
+{q:"Who discovered sea route India?",o:["Vasco da Gama","Cook","Magellan","Dias"],a:"Vasco da Gama"},
+{q:"Feudalism belonged to?",o:["Medieval Europe","Modern USA","Ancient China","Industrial Britain"],a:"Medieval Europe"}
+],
+
+// Level 5
+[
+{q:"Treaty ending WWI?",o:["Versailles","Paris","Vienna","Berlin"],a:"Versailles"},
+{q:"Who was Stalin?",o:["Soviet leader","French king","US president","Chinese emperor"],a:"Soviet leader"},
+{q:"Meiji Restoration occurred in?",o:["Japan","China","India","Korea"],a:"Japan"},
+{q:"Who burned Rome?",o:["Nero","Augustus","Caesar","Trajan"],a:"Nero"},
+{q:"Byzantine Empire capital?",o:["Constantinople","Rome","Athens","Alexandria"],a:"Constantinople"},
+{q:"Seven Years War ended?",o:["1763","1750","1780","1801"],a:"1763"},
+{q:"Who led USSR in WWII?",o:["Stalin","Lenin","Trotsky","Putin"],a:"Stalin"},
+{q:"Apartheid ended in?",o:["South Africa","Kenya","India","Egypt"],a:"South Africa"},
+{q:"First Crusade began?",o:["1096","1200","1000","1150"],a:"1096"},
+{q:"Who was Ataturk?",o:["Founder Turkey","Greek king","Arab ruler","Persian leader"],a:"Founder Turkey"}
+]
+
+],
+
+country:[
+
+// Level 1
+[
+{q:"Largest country?",o:["Russia","China","USA","India"],a:"Russia"},
+{q:"Capital of Japan?",o:["Tokyo","Osaka","Kyoto","Nagoya"],a:"Tokyo"},
+{q:"Which country has Eiffel Tower?",o:["France","Italy","Spain","Germany"],a:"France"},
+{q:"Canada located in?",o:["North America","Europe","Asia","Africa"],a:"North America"},
+{q:"Capital of Australia?",o:["Sydney","Melbourne","Canberra","Perth"],a:"Canberra"},
+{q:"Flag with maple leaf?",o:["Canada","USA","UK","Denmark"],a:"Canada"},
+{q:"Brazil continent?",o:["South America","Europe","Asia","Africa"],a:"South America"},
+{q:"Capital of India?",o:["Delhi","Mumbai","Chennai","Kolkata"],a:"Delhi"},
+{q:"Which country is island?",o:["Japan","Nepal","Austria","Hungary"],a:"Japan"},
+{q:"Egypt continent?",o:["Africa","Asia","Europe","Australia"],a:"Africa"}
+],
+
+// Level 2
+[
+{q:"Smallest country?",o:["Vatican","Malta","Monaco","Bhutan"],a:"Vatican"},
+{q:"Capital of China?",o:["Shanghai","Beijing","Hong Kong","Wuhan"],a:"Beijing"},
+{q:"Which country uses Euro?",o:["Germany","Japan","India","Brazil"],a:"Germany"},
+{q:"Argentina capital?",o:["Buenos Aires","Lima","Santiago","Bogota"],a:"Buenos Aires"},
+{q:"Which is Scandinavian?",o:["Norway","Italy","Greece","Poland"],a:"Norway"},
+{q:"Turkey spans?",o:["Europe & Asia","Asia only","Africa","America"],a:"Europe & Asia"},
+{q:"Capital of UAE?",o:["Dubai","Abu Dhabi","Sharjah","Doha"],a:"Abu Dhabi"},
+{q:"Which country is neutral?",o:["Switzerland","USA","China","Russia"],a:"Switzerland"},
+{q:"Mexico language?",o:["Spanish","English","French","Italian"],a:"Spanish"},
+{q:"Thailand old name?",o:["Siam","Burma","Ceylon","Persia"],a:"Siam"}
+],
+
+// Level 3
+[
+{q:"Most populous country?",o:["India","USA","Indonesia","Brazil"],a:"India"},
+{q:"Capital South Korea?",o:["Seoul","Busan","Incheon","Daegu"],a:"Seoul"},
+{q:"Which country is both continent?",o:["Australia","Europe","Africa","Antarctica"],a:"Australia"},
+{q:"Poland capital?",o:["Warsaw","Prague","Vienna","Budapest"],a:"Warsaw"},
+{q:"Which country has fjords?",o:["Norway","Spain","India","Egypt"],a:"Norway"},
+{q:"Iran old name?",o:["Persia","Arabia","Mesopotamia","Ottoman"],a:"Persia"},
+{q:"Capital Pakistan?",o:["Islamabad","Karachi","Lahore","Peshawar"],a:"Islamabad"},
+{q:"Which country is landlocked?",o:["Nepal","Japan","UK","Philippines"],a:"Nepal"},
+{q:"Chile continent?",o:["South America","Europe","Asia","Africa"],a:"South America"},
+{q:"Hungary capital?",o:["Budapest","Sofia","Zagreb","Belgrade"],a:"Budapest"}
+],
+
+// Level 4
+[
+{q:"Tallest building country?",o:["UAE","USA","China","Japan"],a:"UAE"},
+{q:"Capital of Kenya?",o:["Nairobi","Lagos","Accra","Cairo"],a:"Nairobi"},
+{q:"Which country has most islands?",o:["Sweden","Indonesia","Philippines","Japan"],a:"Sweden"},
+{q:"Colombia continent?",o:["South America","Europe","Asia","Africa"],a:"South America"},
+{q:"Capital of Norway?",o:["Oslo","Bergen","Trondheim","Stavanger"],a:"Oslo"},
+{q:"Which country borders most?",o:["China","Russia","India","Brazil"],a:"China"},
+{q:"Capital of Peru?",o:["Lima","Quito","La Paz","Caracas"],a:"Lima"},
+{q:"Which country is Balkan?",o:["Serbia","France","Denmark","Ireland"],a:"Serbia"},
+{q:"Iceland capital?",o:["Reykjavik","Oslo","Helsinki","Riga"],a:"Reykjavik"},
+{q:"Sudan continent?",o:["Africa","Asia","Europe","Australia"],a:"Africa"}
+],
+
+// Level 5
+[
+{q:"Newest country?",o:["South Sudan","Kosovo","Montenegro","Timor"],a:"South Sudan"},
+{q:"Capital Kazakhstan?",o:["Astana","Tashkent","Bishkek","Dushanbe"],a:"Astana"},
+{q:"Which country has no rivers?",o:["Saudi Arabia","India","Brazil","Canada"],a:"Saudi Arabia"},
+{q:"Capital Mongolia?",o:["Ulaanbaatar","Astana","Seoul","Beijing"],a:"Ulaanbaatar"},
+{q:"Greenland belongs to?",o:["Denmark","Canada","USA","Norway"],a:"Denmark"},
+{q:"Capital Slovakia?",o:["Bratislava","Ljubljana","Zagreb","Prague"],a:"Bratislava"},
+{q:"Which country is archipelago?",o:["Indonesia","Nepal","Austria","Hungary"],a:"Indonesia"},
+{q:"Capital Ethiopia?",o:["Addis Ababa","Nairobi","Khartoum","Kigali"],a:"Addis Ababa"},
+{q:"Which country has most time zones?",o:["France","USA","Russia","UK"],a:"France"},
+{q:"Capital Estonia?",o:["Tallinn","Riga","Vilnius","Helsinki"],a:"Tallinn"}
+]
+
+],
+
+};
+
+function show(id){
+document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+if(id==="leaderboard")loadBoard();
+}
+
+function openLevels(c){
+cat=c;
+document.getElementById("levels").innerHTML="";
+document.getElementById("levelTitle").innerText=c.toUpperCase()+" LEVELS";
+for(let i=1;i<=5;i++){
+let b=document.createElement("button");
+b.className="btn";
+b.innerText="Level "+i;
+b.disabled=i>unlock[c];
+b.onclick=()=>startQuiz(i);
+document.getElementById("levels").appendChild(b);
+}
+show("levelsScreen");
+}
+
+function showLevels(){openLevels(cat)}
+
+function startQuiz(l){
+level=l;q=0;score=0;correct=0;wrong=0;
+show("quiz");loadQ();
+}
+
+function loadQ(){
+if(q>=10){
+unlock[cat]=Math.max(unlock[cat],level+1);
+localStorage.setItem("unlock",JSON.stringify(unlock));
+best[cat]=Math.max(best[cat]||0,score);
+localStorage.setItem("best",JSON.stringify(best));
+document.getElementById("score").innerText=score;
+document.getElementById("correct").innerText=correct;
+document.getElementById("wrong").innerText=wrong;
+show("result");return;
+}
+
+document.getElementById("bar").style.width=((q/10)*100)+"%";
+time=20;document.getElementById("time").innerText=time;
+clearInterval(timer);
+timer=setInterval(()=>{time--;document.getElementById("time").innerText=time;if(time==0){wrong++;next()}},1000);
+
+let qu=data[cat][level-1][q%data[cat][level-1].length];
+document.getElementById("question").innerText=qu.q;
+let opt=document.getElementById("options");opt.innerHTML="";
+qu.o.forEach(o=>{
+let b=document.createElement("button");
+b.className="btn secondary";
+b.innerText=o;
+b.onclick=()=>{o===qu.a?(score+=10,correct++):wrong++;next()};
+opt.appendChild(b);
+});
+}
+
+function next(){clearInterval(timer);q++;loadQ()}
+
+function loadBoard(){
+let b=document.getElementById("board");b.innerHTML="";
+Object.keys(best).forEach(c=>{
+let p=document.createElement("p");
+p.innerHTML=`${c.toUpperCase()} : <b>${best[c]}</b>`;
+b.appendChild(p);
+});
+}
+
+function toggleDark(){
+document.body.classList.toggle("dark");
+localStorage.setItem("dark",document.body.classList.contains("dark"));
+}
+</script>
+
+</body>
+</html>
