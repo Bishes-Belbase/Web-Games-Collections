@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Join The Dots Advanced</title>
+<style>
+body{
+    font-family: Arial;
+    background:#0f172a;
+    color:white;
+    text-align:center;
+}
+
+#setup{ margin:20px; }
+
+input{
+    padding:5px;
+    margin:5px;
+}
+
+button{
+    padding:8px 15px;
+    cursor:pointer;
+    margin:5px;
+}
+
+#game{ display:none; }
+
+.board{
+    position:relative;
+    margin:auto;
+    width:420px;
+    height:420px;
+}
+
+.dot{
+    width:12px;
+    height:12px;
+    background:white;
+    border-radius:50%;
+    position:absolute;
+    cursor:pointer;
+}
+
+.line{
+    position:absolute;
+}
+
+.box{
+    position:absolute;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-weight:bold;
+    font-size:14px;
+    color:white;
+}
+
+#popup{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.8);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+#popupContent{
+    background:white;
+    color:black;
+    padding:30px;
+    border-radius:10px;
+}
+</style>
+</head>
+<body>
+
+<h1>Join The Dots Multiplayer</h1>
+
+<div id="setup">
+    Players (2-10):
+    <input type="number" id="numPlayers" min="2" max="10" value="2"><br>
+    <div id="players"></div>
+    <button onclick="createInputs()">Create Players</button>
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="game">
+    <h2 id="turn"></h2>
+    <h3 id="scoreboard"></h3>
+    <div class="board" id="board"></div>
+</div>
+
+<div id="popup">
+    <div id="popupContent">
+        <h2 id="winnerText"></h2>
+        <button onclick="location.reload()">Play Again</button>
+    </div>
+</div>
+
+<script>
+let players=[];
+let scores=[];
+let colors=["red","blue","green","orange","purple","cyan","yellow","pink","lime","gold"];
+let currentPlayer=0;
+let gridSize=5;
+let spacing=80;
+let selectedDot=null;
+let linesDrawn=new Map();
+let boxesCompleted=new Set();
+let totalBoxes=(gridSize-1)*(gridSize-1);
+
+function createInputs(){
+    let n=document.getElementById("numPlayers").value;
+    let div=document.getElementById("players");
+    div.innerHTML="";
+    for(let i=0;i<n;i++){
+        div.innerHTML+=`Player ${i+1} Name:
+        <input id="p${i}"><br>`;
+    }
+}
+
+function startGame(){
+    let n=document.getElementById("numPlayers").value;
+    players=[];
+    scores=[];
+    for(let i=0;i<n;i++){
+        let name=document.getElementById("p"+i).value;
+        if(!name){ alert("Enter all names"); return;}
+        players.push(name);
+        scores.push(0);
+    }
+    document.getElementById("setup").style.display="none";
+    document.getElementById("game").style.display="block";
+    createBoard();
+    updateTurn();
+    updateScore();
+}
+
+function createBoard(){
+    let board=document.getElementById("board");
+    board.innerHTML="";
+    for(let r=0;r<gridSize;r++){
+        for(let c=0;c<gridSize;c++){
+            let dot=document.createElement("div");
+            dot.className="dot";
+            dot.style.top=(r*spacing)+"px";
+            dot.style.left=(c*spacing)+"px";
+            dot.dataset.row=r;
+            dot.dataset.col=c;
+            dot.onclick=()=>selectDot(dot);
+            board.appendChild(dot);
+        }
+    }
+}
+
+function selectDot(dot){
+    if(!selectedDot){
+        selectedDot=dot;
+        dot.style.background=colors[currentPlayer];
+    }else{
+        let r1=parseInt(selectedDot.dataset.row);
+        let c1=parseInt(selectedDot.dataset.col);
+        let r2=parseInt(dot.dataset.row);
+        let c2=parseInt(dot.dataset.col);
+
+        if((Math.abs(r1-r2)==1 && c1==c2) ||
+           (Math.abs(c1-c2)==1 && r1==r2)){
+           
+            let key=`${r1},${c1}-${r2},${c2}`;
+            let rev=`${r2},${c2}-${r1},${c1}`;
+
+            if(!linesDrawn.has(key) && !linesDrawn.has(rev)){
+                drawLine(r1,c1,r2,c2,colors[currentPlayer]);
+                linesDrawn.set(key,currentPlayer);
+                checkBox();
+            }
+        }
+        selectedDot.style.background="white";
+        selectedDot=null;
+    }
+}
+
+function drawLine(r1,c1,r2,c2,color){
+    let board=document.getElementById("board");
+    let line=document.createElement("div");
+    line.className="line";
+    line.style.background=color;
+
+    if(r1==r2){
+        line.style.height="4px";
+        line.style.width=spacing+"px";
+        line.style.top=(r1*spacing+4)+"px";
+        line.style.left=(Math.min(c1,c2)*spacing+6)+"px";
+    }else{
+        line.style.width="4px";
+        line.style.height=spacing+"px";
+        line.style.left=(c1*spacing+4)+"px";
+        line.style.top=(Math.min(r1,r2)*spacing+6)+"px";
+    }
+    board.appendChild(line);
+}
+
+function checkBox(){
+    let scored=false;
+    for(let r=0;r<gridSize-1;r++){
+        for(let c=0;c<gridSize-1;c++){
+            let top=`${r},${c}-${r},${c+1}`;
+            let left=`${r},${c}-${r+1},${c}`;
+            let right=`${r},${c+1}-${r+1},${c+1}`;
+            let bottom=`${r+1},${c}-${r+1},${c+1}`;
+
+            if(hasLine(top)&&hasLine(left)&&hasLine(right)&&hasLine(bottom)){
+                let boxKey=`${r},${c}`;
+                if(!boxesCompleted.has(boxKey)){
+                    createBox(r,c,players[currentPlayer],colors[currentPlayer]);
+                    boxesCompleted.add(boxKey);
+                    scores[currentPlayer]++;
+                    scored=true;
+                }
+            }
+        }
+    }
+
+    if(!scored){
+        currentPlayer=(currentPlayer+1)%players.length;
+    }
+
+    updateTurn();
+    updateScore();
+    checkWinner();
+}
+
+function hasLine(key){
+    let rev=key.split("-").reverse().join("-");
+    return linesDrawn.has(key)||linesDrawn.has(rev);
+}
+
+function createBox(r,c,name,color){
+    let board=document.getElementById("board");
+    let box=document.createElement("div");
+    box.className="box";
+    box.style.width=spacing+"px";
+    box.style.height=spacing+"px";
+    box.style.left=(c*spacing+6)+"px";
+    box.style.top=(r*spacing+6)+"px";
+    box.style.background=color;
+    box.innerText=name;
+    board.appendChild(box);
+}
+
+function updateTurn(){
+    document.getElementById("turn").innerText=
+        "Current Turn: "+players[currentPlayer];
+}
+
+function updateScore(){
+    let text="";
+    for(let i=0;i<players.length;i++){
+        text+=`${players[i]} (${scores[i]})  `;
+    }
+    document.getElementById("scoreboard").innerText=text;
+}
+
+function checkWinner(){
+    if(boxesCompleted.size===totalBoxes){
+        let max=Math.max(...scores);
+        let winners=[];
+        for(let i=0;i<scores.length;i++){
+            if(scores[i]===max){
+                winners.push(players[i]);
+            }
+        }
+        document.getElementById("winnerText").innerText=
+            winners.length>1?
+            "It's a Tie between: "+winners.join(", ")
+            :"🏆 Winner: "+winners[0];
+        document.getElementById("popup").style.display="flex";
+    }
+}
+</script>
+
+</body>
+</html>

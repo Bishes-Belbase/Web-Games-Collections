@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Top-Down Car Parking Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+        }
+        canvas {
+            background-color: #090d16;
+            box-shadow: 0 0 35px rgba(6, 182, 212, 0.2), inset 0 0 25px rgba(0, 0, 0, 0.9);
+            border: 2px solid #334155;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl flex items-center justify-between mb-4 bg-slate-900 p-4 rounded-xl shadow-lg border border-slate-800">
+        <div class="flex items-center space-x-3">
+            <span class="px-3 py-1 bg-cyan-500 text-slate-950 font-extrabold rounded-lg text-sm shadow-[0_0_10px_rgba(6,182,212,0.5)]" id="level-display">Level 1/10</span>
+            <span class="text-slate-400 text-sm font-medium" id="objective-text">Touch the glowing parking lines!</span>
+        </div>
+        <div class="flex space-x-2">
+            <button onclick="resetLevel()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition border border-slate-700">Restart</button>
+            <button onclick="toggleSound()" id="sound-btn" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition border border-slate-700">🔊 Sound</button>
+        </div>
+    </div>
+
+    <div class="relative w-full max-w-2xl flex justify-center">
+        <canvas id="gameCanvas" width="600" height="450" class="rounded-xl w-full max-w-[600px] h-auto"></canvas>
+
+        <div id="message-modal" class="absolute inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center hidden rounded-xl">
+            <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl text-center max-w-sm mx-4 transform transition-all">
+                <div id="modal-icon" class="text-4xl mb-2">🎉</div>
+                <h3 id="modal-title" class="text-xl font-bold text-slate-100 mb-1">Level Complete!</h3>
+                <p id="modal-desc" class="text-slate-400 text-sm mb-5">Car touched target lines!</p>
+                <button id="modal-btn" onclick="modalAction()" class="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl shadow-[0_0_15px_rgba(6,182,212,0.4)] transition">Next Level</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="w-full max-w-2xl mt-4 flex justify-between items-center text-xs text-slate-400 px-2">
+        <div>Controls: <span class="font-semibold text-slate-200">WASD / Arrow Keys</span> to Drive</div>
+        <div>Objective: Touch the <span class="font-semibold text-cyan-400">glowing parking lines</span></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const levelDisplay = document.getElementById('level-display');
+        const messageModal = document.getElementById('message-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const modalBtn = document.getElementById('modal-btn');
+        const modalIcon = document.getElementById('modal-icon');
+
+        let currentLevel = 0;
+        let gameState = 'playing';
+        let soundEnabled = true;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration) {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').innerText = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+        }
+
+        const car = {
+            x: 50,
+            y: 380,
+            width: 24,
+            height: 46,
+            angle: 0,
+            speed: 0,
+            maxSpeed: 3.5,
+            acceleration: 0.12,
+            friction: 0.95,
+            steerSpeed: 0.045
+        };
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // 10 Progressive levels with unique obstacles and glowing line parking goals
+        const levels = [
+            {
+                car: { x: 60, y: 390, angle: -Math.PI / 2 },
+                obstacles: [
+                    { x: 180, y: 150, w: 30, h: 300 }
+                ],
+                target: { x: 480, y: 80, w: 60, h: 90 }
+            },
+            {
+                car: { x: 60, y: 80, angle: Math.PI / 2 },
+                obstacles: [
+                    { x: 220, y: 0, w: 30, h: 300 },
+                    { x: 380, y: 150, w: 30, h: 300 }
+                ],
+                target: { x: 480, y: 340, w: 60, h: 90 }
+            },
+            {
+                car: { x: 540, y: 390, angle: -Math.PI / 2 },
+                obstacles: [
+                    { x: 130, y: 100, w: 120, h: 35 },
+                    { x: 350, y: 250, w: 150, h: 35 },
+                    { x: 250, y: 80, w: 35, h: 120 }
+                ],
+                target: { x: 70, y: 70, w: 60, h: 90 }
+            },
+            {
+                car: { x: 300, y: 400, angle: -Math.PI / 2 },
+                obstacles: [
+                    { x: 100, y: 280, w: 400, h: 25 },
+                    { x: 100, y: 130, w: 400, h: 25 },
+                    { x: 250, y: 50, w: 30, h: 90 }
+                ],
+                target: { x: 270, y: 50, w: 60, h: 75 }
+            },
+            {
+                car: { x: 80, y: 390, angle: -Math.PI / 2 },
+                obstacles: [
+                    { x: 160, y: 100, w: 30, h: 250 },
+                    { x: 280, y: 180, w: 30, h: 250 },
+                    { x: 400, y: 80, w: 30, h: 220 }
+                ],
+                target: { x: 480, y: 360, w: 60, h: 80 }
+            },
+            {
+                car: { x: 300, y: 80, angle: Math.PI / 2 },
+                obstacles: [
+                    { x: 120, y: 150, w: 360, h: 30 },
+                    { x: 200, y: 270, w: 200, h: 30 }
+                ],
+                target: { x: 270, y: 350, w: 60, h: 80 }
+            },
+            {
+                car: { x: 80, y: 80, angle: 0 },
+                obstacles: [
+                    { x: 200, y: 0, w: 30, h: 220 },
+                    { x: 200, y: 280, w: 30, h: 170 },
+                    { x: 380, y: 120, w: 30, h: 330 }
+                ],
+                target: { x: 480, y: 50, w: 60, h: 80 }
+            },
+            {
+                car: { x: 520, y: 390, angle: -Math.PI / 2 },
+                obstacles: [
+                    { x: 100, y: 100, w: 400, h: 25 },
+                    { x: 150, y: 220, w: 300, h: 25 },
+                    { x: 200, y: 320, w: 200, h: 25 }
+                ],
+                target: { x: 270, y: 40, w: 60, h: 55 }
+            },
+            {
+                car: { x: 60, y: 225, angle: 0 },
+                obstacles: [
+                    { x: 150, y: 80, w: 40, h: 120 },
+                    { x: 150, y: 250, w: 40, h: 120 },
+                    { x: 320, y: 150, w: 40, h: 180 },
+                    { x: 450, y: 80, w: 40, h: 140 }
+                ],
+                target: { x: 520, y: 340, w: 60, h: 90 }
+            },
+            {
+                car: { x: 300, y: 390, angle: -Math.PI / 2 },
+                obstacles: [
+                    { x: 100, y: 120, w: 100, h: 35 },
+                    { x: 400, y: 120, w: 100, h: 35 },
+                    { x: 240, y: 220, w: 120, h: 35 },
+                    { x: 180, y: 80, w: 25, h: 250 },
+                    { x: 400, y: 80, w: 25, h: 250 }
+                ],
+                target: { x: 270, y: 40, w: 60, h: 70 }
+            }
+        ];
+
+        function loadLevel(index) {
+            currentLevel = index;
+            if (currentLevel >= levels.length) {
+                gameState = 'win';
+                showModal("🏆", "You nailed all!", "Incredible precision! You have mastered all 10 cyber parking tracks.", "Play Again", () => {
+                    loadLevel(0);
+                });
+                return;
+            }
+
+            const lvl = levels[currentLevel];
+            car.x = lvl.car.x;
+            car.y = lvl.car.y;
+            car.angle = lvl.car.angle;
+            car.speed = 0;
+            gameState = 'playing';
+            levelDisplay.innerText = `Level ${currentLevel + 1}/10`;
+            messageModal.classList.add('hidden');
+        }
+
+        function getCarCorners() {
+            const cos = Math.cos(car.angle);
+            const sin = Math.sin(car.angle);
+            const hw = car.width / 2;
+            const hh = car.height / 2;
+
+            const corners = [
+                { x: -hw, y: -hh },
+                { x: hw, y: -hh },
+                { x: hw, y: hh },
+                { x: -hw, y: hh }
+            ];
+
+            return corners.map(c => ({
+                x: car.x + (c.x * cos - c.y * sin),
+                y: car.y + (c.x * sin + c.y * cos)
+            }));
+        }
+
+        function checkObstacleCollisions() {
+            const corners = getCarCorners();
+            const obsList = levels[currentLevel].obstacles;
+
+            for (let obs of obsList) {
+                for (let corner of corners) {
+                    if (corner.x >= obs.x && corner.x <= obs.x + obs.w &&
+                        corner.y >= obs.y && corner.y <= obs.y + obs.h) {
+                        return true;
+                    }
+                }
+                if (car.x >= obs.x && car.x <= obs.x + obs.w &&
+                    car.y >= obs.y && car.y <= obs.y + obs.h) {
+                    return true;
+                }
+            }
+
+            for (let corner of corners) {
+                if (corner.x < 0 || corner.x > canvas.width || corner.y < 0 || corner.y > canvas.height) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Check if any part of the car touches the glowing target boundary lines
+        function checkTargetLineTouch() {
+            const corners = getCarCorners();
+            const target = levels[currentLevel].target;
+            const tolerance = 6; // pixels margin for line touch detection
+
+            for (let corner of corners) {
+                // Check if near top line
+                if (Math.abs(corner.y - target.y) <= tolerance && corner.x >= target.x && corner.x <= target.x + target.w) return true;
+                // Check if near bottom line
+                if (Math.abs(corner.y - (target.y + target.h)) <= tolerance && corner.x >= target.x && corner.x <= target.x + target.w) return true;
+                // Check if near left line
+                if (Math.abs(corner.x - target.x) <= tolerance && corner.y >= target.y && corner.y <= target.y + target.h) return true;
+                // Check if near right line
+                if (Math.abs(corner.x - (target.x + target.w)) <= tolerance && corner.y >= target.y && corner.y <= target.y + target.h) return true;
+            }
+
+            // Also check center point or general bounding box overlap with outline
+            if (car.x >= target.x - tolerance && car.x <= target.x + target.w + tolerance &&
+                car.y >= target.y - tolerance && car.y <= target.y + target.h + tolerance) {
+                // If it's inside or touching the border
+                return true;
+            }
+
+            return false;
+        }
+
+        function triggerCrash() {
+            gameState = 'crashed';
+            playTone(120, 'sawtooth', 0.3);
+            showModal("💥", "Collision Detected!", "Your vehicle hit an obstacle or boundary. Try again!", "Try Again", () => {
+                loadLevel(currentLevel);
+            });
+        }
+
+        function triggerWin() {
+            gameState = 'won';
+            playTone(587.33, 'sine', 0.2);
+            setTimeout(() => playTone(880, 'sine', 0.3), 200);
+
+            const isLast = currentLevel + 1 >= levels.length;
+            const title = isLast ? "You nailed all!" : "Level complete";
+            const desc = isLast ? "Fantastic! You conquered all 10 levels!" : `Level ${currentLevel + 1} completed successfully.`;
+            const btnText = isLast ? "Play Again" : "Next Level";
+
+            showModal("✨", title, desc, btnText, () => {
+                loadLevel(currentLevel + 1);
+            });
+        }
+
+        let modalCallback = null;
+        function showModal(icon, title, desc, btnText, callback) {
+            modalIcon.innerText = icon;
+            modalTitle.innerText = title;
+            modalDesc.innerText = desc;
+            modalBtn.innerText = btnText;
+            modalCallback = callback;
+            messageModal.classList.remove('hidden');
+        }
+
+        function modalAction() {
+            if (modalCallback) modalCallback();
+        }
+
+        function resetLevel() {
+            loadLevel(currentLevel);
+        }
+
+        function update() {
+            if (gameState !== 'playing') return;
+
+            if (keys['ArrowLeft'] || keys['KeyA']) {
+                if (Math.abs(car.speed) > 0.2) {
+                    car.angle -= car.steerSpeed * (car.speed / car.maxSpeed);
+                }
+            }
+            if (keys['ArrowRight'] || keys['KeyD']) {
+                if (Math.abs(car.speed) > 0.2) {
+                    car.angle += car.steerSpeed * (car.speed / car.maxSpeed);
+                }
+            }
+
+            if (keys['ArrowUp'] || keys['KeyW']) {
+                car.speed += car.acceleration;
+                if (car.speed > car.maxSpeed) car.speed = car.maxSpeed;
+            } else if (keys['ArrowDown'] || keys['KeyS']) {
+                car.speed -= car.acceleration;
+                if (car.speed < -car.maxSpeed / 2) car.speed = -car.maxSpeed / 2;
+            } else {
+                car.speed *= car.friction;
+                if (Math.abs(car.speed) < 0.05) car.speed = 0;
+            }
+
+            car.x += Math.cos(car.angle) * car.speed;
+            car.y += Math.sin(car.angle) * car.speed;
+
+            if (checkObstacleCollisions()) {
+                triggerCrash();
+                return;
+            }
+
+            if (checkTargetLineTouch()) {
+                triggerWin();
+                return;
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const lvl = levels[currentLevel];
+
+            // 1. Draw Target Parking Box with Neon Cyan Glow Lines
+            ctx.save();
+            ctx.shadowColor = '#06b6d4';
+            ctx.shadowBlur = 18;
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(lvl.target.x, lvl.target.y, lvl.target.w, lvl.target.h);
+
+            // Glowing target arrow
+            ctx.fillStyle = '#06b6d4';
+            const tx = lvl.target.x + lvl.target.w / 2;
+            const ty = lvl.target.y + lvl.target.h / 2;
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 3;
+            ctx.moveTo(tx, ty + 10);
+            ctx.lineTo(tx, ty - 6);
+            ctx.moveTo(tx - 5, ty);
+            ctx.lineTo(tx, ty - 8);
+            ctx.lineTo(tx + 5, ty);
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. Draw Glowing Obstacles (Neon Pink/Magenta)
+            for (let obs of lvl.obstacles) {
+                ctx.save();
+                ctx.shadowColor = '#ec4899';
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = '#f472b6';
+                ctx.strokeStyle = '#fda4af';
+                ctx.lineWidth = 2;
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+                ctx.restore();
+            }
+
+            // 3. Draw Glowing Player Car (Neon Amber/Yellow)
+            ctx.save();
+            ctx.translate(car.x, car.y);
+            ctx.rotate(car.angle + Math.PI / 2);
+
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Windshield
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-car.width / 2 + 3, -car.height / 2 + 8, car.width - 6, 10);
+            ctx.fillRect(-car.width / 2 + 4, car.height / 2 - 14, car.width - 8, 7);
+
+            // Wheels
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-car.width / 2 - 3, -car.height / 2 + 6, 3, 10);
+            ctx.fillRect(car.width / 2, -car.height / 2 + 6, 3, 10);
+            ctx.fillRect(-car.width / 2 - 3, car.height / 2 - 16, 3, 10);
+            ctx.fillRect(car.width / 2, car.height / 2 - 16, 3, 10);
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = () => {
+            loadLevel(0);
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
